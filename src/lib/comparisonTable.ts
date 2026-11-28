@@ -2,7 +2,7 @@ import { streetPart } from '#lib/address.ts';
 import { STATUSES } from '#lib/apartmentStatus.ts';
 import type { ApartmentId } from '#lib/server/db/schema/public/Apartment.ts';
 import type ApartmentStatus from '#lib/server/db/schema/public/ApartmentStatus.ts';
-import { routeMinutes, type TripCell } from '#lib/travelTimes.ts';
+import { type SnapshotTrip, tripMinutes } from '#lib/travelTimes.ts';
 
 export interface TimeColumn {
   key: string; // Names the column in `?sort=`, so a shared link keeps working.
@@ -26,7 +26,7 @@ export interface ApartmentRow {
   status: ApartmentStatus;
   rent: number | null;
   nextStep: string | null;
-  times: Record<string, TripCell>; // By column key.
+  times: Record<string, SnapshotTrip>; // By column key.
 }
 
 export interface Sort {
@@ -71,7 +71,7 @@ function sortValue(row: ApartmentRow, key: string): string | number | null {
       return row.rent;
     default: {
       const cell = row.times[key];
-      return cell ? routeMinutes(cell) : null;
+      return cell ? tripMinutes(cell) : null;
     }
   }
 }

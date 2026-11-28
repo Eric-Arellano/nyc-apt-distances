@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { goalStatus, routeMinutes, toTripCell } from './travelTimes.ts';
+import { goalStatus, toSnapshotTrip, tripMinutes } from './travelTimes.ts';
 
 describe('goalStatus', () => {
   function walk(timeMinutes: number) {
@@ -46,31 +46,35 @@ describe('goalStatus', () => {
   });
 });
 
-describe('toTripCell', () => {
+describe('toSnapshotTrip', () => {
   const route = { mode: 'walk', timeMinutes: 12, distanceMiles: 0.8 } as const;
 
   test('keeps the route and its status', () => {
-    expect(toTripCell({ route, status: 'met' })).toEqual({ kind: 'trip', route, status: 'met' });
+    expect(toSnapshotTrip({ route, status: 'met' })).toEqual({
+      kind: 'trip',
+      route,
+      status: 'met',
+    });
   });
 
   test('leaves a trip with no goal unjudged', () => {
-    expect(toTripCell({ route })).toEqual({ kind: 'trip', route });
+    expect(toSnapshotTrip({ route })).toEqual({ kind: 'trip', route });
   });
 
   test('is missing for a trip the snapshot lacks', () => {
-    expect(toTripCell(undefined)).toEqual({ kind: 'missing' });
+    expect(toSnapshotTrip(undefined)).toEqual({ kind: 'missing' });
   });
 });
 
-describe('routeMinutes', () => {
+describe('tripMinutes', () => {
   test('reads a route’s time', () => {
     const route = { mode: 'walk', timeMinutes: 12, distanceMiles: 0.8 } as const;
-    expect(routeMinutes({ kind: 'trip', route })).toBe(12);
+    expect(tripMinutes({ kind: 'trip', route })).toBe(12);
   });
 
   test('has none for no route or a missing trip', () => {
     const route = { mode: 'unavailable', tripMode: 'transit' } as const;
-    expect(routeMinutes({ kind: 'trip', route, status: 'unmet' })).toBeNull();
-    expect(routeMinutes({ kind: 'missing' })).toBeNull();
+    expect(tripMinutes({ kind: 'trip', route, status: 'unmet' })).toBeNull();
+    expect(tripMinutes({ kind: 'missing' })).toBeNull();
   });
 });

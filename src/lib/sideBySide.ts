@@ -1,7 +1,7 @@
 import type { ApartmentDetails } from '#lib/apartmentDetails.ts';
 import type { ApartmentId } from '#lib/server/db/schema/public/Apartment.ts';
 import type ApartmentStatus from '#lib/server/db/schema/public/ApartmentStatus.ts';
-import type { Goal, TripCell, TripMode } from '#lib/travelTimes.ts';
+import type { Goal, SnapshotTrip, TripMode } from '#lib/travelTimes.ts';
 
 export type Pair<T> = [T, T];
 
@@ -19,7 +19,7 @@ export interface PairedTrip {
   mode: TripMode;
   label?: string;
   goal?: Goal;
-  sides: Pair<TripCell>;
+  sides: Pair<SnapshotTrip>;
 }
 
 export interface PairedDestination {

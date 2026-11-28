@@ -43,17 +43,17 @@ export function goalStatus(route: Route, goal: Goal): GoalStatus {
   return route.timeMinutes <= (goal.idealMinutes ?? goal.maxMinutes) ? 'met' : 'partial';
 }
 
-export type TripCell =
+export type SnapshotTrip =
   | { kind: 'missing' } // The snapshot predates the destination or its trips.
   | { kind: 'trip'; route: Route; status?: GoalStatus };
 
-export function toTripCell(trip: TripResult | undefined): TripCell {
+export function toSnapshotTrip(trip: TripResult | undefined): SnapshotTrip {
   if (!trip) return { kind: 'missing' };
   return { kind: 'trip', route: trip.route, status: trip.status };
 }
 
 // null: the trip is missing, or Google found no route.
-export function routeMinutes(cell: TripCell): number | null {
-  if (cell.kind === 'missing' || cell.route.mode === 'unavailable') return null;
-  return cell.route.timeMinutes;
+export function tripMinutes(trip: SnapshotTrip): number | null {
+  if (trip.kind === 'missing' || trip.route.mode === 'unavailable') return null;
+  return trip.route.timeMinutes;
 }

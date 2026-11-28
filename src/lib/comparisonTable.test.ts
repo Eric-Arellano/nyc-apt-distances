@@ -8,7 +8,7 @@ import {
   sortSearch,
 } from './comparisonTable.ts';
 import type { ApartmentId } from './server/db/schema/public/Apartment.ts';
-import type { TripCell } from './travelTimes.ts';
+import type { SnapshotTrip } from './travelTimes.ts';
 
 const KEYS = ['apartment', 'status', 'rent', 'hebrew-institute-walk'];
 
@@ -57,7 +57,7 @@ describe('sortRows', () => {
       status = 'interested',
       rent = null,
       minutes,
-    }: Partial<ApartmentRow> & { minutes?: TripCell } = {},
+    }: Partial<ApartmentRow> & { minutes?: SnapshotTrip } = {},
   ): ApartmentRow {
     return {
       id: id as ApartmentId,
@@ -75,7 +75,7 @@ describe('sortRows', () => {
   }
 
   describe('by a time column', () => {
-    function walk(timeMinutes: number): TripCell {
+    function walk(timeMinutes: number): SnapshotTrip {
       return { kind: 'trip', route: { mode: 'walk', timeMinutes, distanceMiles: 1 } };
     }
     const rows = [

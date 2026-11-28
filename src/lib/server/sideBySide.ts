@@ -1,5 +1,5 @@
 import { type Pair, type PairedDestination, pairMap } from '#lib/sideBySide.ts';
-import { type DestinationResult, toTripCell } from '#lib/travelTimes.ts';
+import { type DestinationResult, toSnapshotTrip } from '#lib/travelTimes.ts';
 import type { Destination } from './destinations.ts';
 
 /**
@@ -21,7 +21,7 @@ export function pairDestinations(
         mode: trip.mode,
         label,
         goal,
-        sides: pairMap(found, (result) => toTripCell(result?.trips[index])),
+        sides: pairMap(found, (result) => toSnapshotTrip(result?.trips[index])),
       })),
     };
   });
