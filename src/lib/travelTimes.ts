@@ -23,6 +23,7 @@ export interface Place {
 export interface TripResult {
   label?: string;
   goal?: Goal; // Absent: the trip is shown for reference and never judged.
+  status?: GoalStatus; // Absent exactly when `goal` is.
   route: Route;
 }
 
@@ -40,4 +41,19 @@ export function goalStatus(route: Route, goal: Goal): GoalStatus {
     return 'unmet';
   }
   return route.timeMinutes <= (goal.idealMinutes ?? goal.maxMinutes) ? 'met' : 'partial';
+}
+
+export type TripCell =
+  | { kind: 'missing' } // The snapshot predates the destination or its trips.
+  | { kind: 'trip'; route: Route; status?: GoalStatus };
+
+export function toTripCell(trip: TripResult | undefined): TripCell {
+  if (!trip) return { kind: 'missing' };
+  return { kind: 'trip', route: trip.route, status: trip.status };
+}
+
+// null: the trip is missing, or Google found no route.
+export function routeMinutes(cell: TripCell): number | null {
+  if (cell.kind === 'missing' || cell.route.mode === 'unavailable') return null;
+  return cell.route.timeMinutes;
 }

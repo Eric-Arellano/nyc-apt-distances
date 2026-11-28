@@ -161,7 +161,11 @@ describe('toDestinationResults', () => {
         title: 'Fixed address',
         closest: null,
         trips: [
-          { goal: GOAL, route: { mode: 'walk', timeMinutes: 12, distanceMiles: 0.8 } },
+          {
+            goal: GOAL,
+            status: 'met',
+            route: { mode: 'walk', timeMinutes: 12, distanceMiles: 0.8 },
+          },
           { label: 'Bike', route: { mode: 'bike', timeMinutes: 4, distanceMiles: 1.5 } },
         ],
       },
@@ -169,7 +173,7 @@ describe('toDestinationResults', () => {
         id: 'closest',
         title: 'Closest park',
         closest: { name: 'Bronx River Pathway (County Center)' },
-        trips: [{ goal: GOAL, route: entries[1]?.routes[0] }],
+        trips: [{ goal: GOAL, status: 'met', route: entries[1]?.routes[0] }],
       },
     ]);
     expect(missing).toEqual([]);

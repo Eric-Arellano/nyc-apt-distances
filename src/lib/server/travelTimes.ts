@@ -1,5 +1,11 @@
 import { createHash } from 'node:crypto';
-import type { DestinationResult, Place, Route, TripResult } from '#lib/travelTimes.ts';
+import {
+  type DestinationResult,
+  goalStatus,
+  type Place,
+  type Route,
+  type TripResult,
+} from '#lib/travelTimes.ts';
 import { type Coordinates, closest } from './closest.ts';
 import type { Destination, DestinationTrip } from './destinations.ts';
 import type { Maps } from './maps/maps.ts';
@@ -59,7 +65,7 @@ export async function computeTravelTimes(
 function toTripResults(trips: readonly DestinationTrip[], routes: readonly Route[]): TripResult[] {
   return trips.flatMap(({ goal, label }, index) => {
     const route = routes[index];
-    return route ? [{ label, goal, route }] : [];
+    return route ? [{ label, goal, status: goal && goalStatus(route, goal), route }] : [];
   });
 }
 

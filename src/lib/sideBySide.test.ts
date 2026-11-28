@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { ApartmentId } from './server/db/schema/public/Apartment.ts';
-import { amountLower, compareSearch, routeMinutes } from './sideBySide.ts';
+import { amountLower, compareSearch } from './sideBySide.ts';
 
 describe('amountLower', () => {
   test.each([
@@ -11,19 +11,6 @@ describe('amountLower', () => {
     [10, null, undefined],
   ])('%j against %j', (value, other, expected) => {
     expect(amountLower(value, other)).toBe(expected);
-  });
-});
-
-describe('routeMinutes', () => {
-  test('reads a route’s time', () => {
-    const route = { mode: 'walk', timeMinutes: 12, distanceMiles: 0.8 } as const;
-    expect(routeMinutes({ kind: 'trip', route })).toBe(12);
-  });
-
-  test('has none for no route or a missing trip', () => {
-    const route = { mode: 'unavailable', tripMode: 'transit' } as const;
-    expect(routeMinutes({ kind: 'trip', route, status: 'unmet' })).toBeNull();
-    expect(routeMinutes({ kind: 'missing' })).toBeNull();
   });
 });
 

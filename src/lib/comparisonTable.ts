@@ -2,7 +2,7 @@ import { streetPart } from '#lib/address.ts';
 import { STATUSES } from '#lib/apartmentStatus.ts';
 import type { ApartmentId } from '#lib/server/db/schema/public/Apartment.ts';
 import type ApartmentStatus from '#lib/server/db/schema/public/ApartmentStatus.ts';
-import type { GoalStatus } from '#lib/travelTimes.ts';
+import { routeMinutes, type TripCell } from '#lib/travelTimes.ts';
 
 export interface TimeColumn {
   key: string; // Names the column in `?sort=`, so a shared link keeps working.
@@ -19,10 +19,6 @@ export interface ColumnGroup {
   columns: TimeColumn[];
 }
 
-export type TimeCell =
-  | { kind: 'missing' } // The snapshot predates the destination or its trips.
-  | { kind: 'trip'; minutes: number | null; status?: GoalStatus }; // null: Google found no route.
-
 export interface ApartmentRow {
   id: ApartmentId;
   address: string;
@@ -30,7 +26,7 @@ export interface ApartmentRow {
   status: ApartmentStatus;
   rent: number | null;
   nextStep: string | null;
-  times: Record<string, TimeCell>; // By column key.
+  times: Record<string, TripCell>; // By column key.
 }
 
 export interface Sort {
@@ -75,7 +71,7 @@ function sortValue(row: ApartmentRow, key: string): string | number | null {
       return row.rent;
     default: {
       const cell = row.times[key];
-      return cell?.kind === 'trip' ? cell.minutes : null;
+      return cell ? routeMinutes(cell) : null;
     }
   }
 }

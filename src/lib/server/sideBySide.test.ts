@@ -35,39 +35,49 @@ const BUS = { mode: 'transit', timeMinutes: 22, rides: [{ line: '5', vehicle: 'b
 const NO_BUS = { mode: 'unavailable', tripMode: 'transit' } as const;
 const DRIVE = { mode: 'drive', timeMinutes: 8, distanceMiles: 2.9 } as const;
 
-function betAmShalom(...routes: DestinationResult['trips'][number]['route'][]): DestinationResult {
-  const trips = DESTINATIONS[1]?.trips ?? [];
+function betAmShalom(
+  ...trips: Pick<DestinationResult['trips'][number], 'route' | 'status'>[]
+): DestinationResult {
+  const destinationTrips = DESTINATIONS[1]?.trips ?? [];
   return {
     id: 'bet-am-shalom',
     title: 'Bet Am Shalom',
     closest: null,
-    trips: routes.map((route, index) => ({
-      route,
-      goal: trips[index]?.goal,
-      label: trips[index]?.label,
+    trips: trips.map((trip, index) => ({
+      ...trip,
+      goal: destinationTrips[index]?.goal,
+      label: destinationTrips[index]?.label,
     })),
   };
 }
 
 describe('pairDestinations', () => {
   test('lines up each trip by position, judged against its goal', () => {
-    const left = [
+    const left: DestinationResult[] = [
       {
         id: 'park',
         title: 'Park or trail',
         closest: { name: 'Turnure Park' },
-        trips: [{ route: WALK_20, goal: GOAL }],
+        trips: [{ route: WALK_20, goal: GOAL, status: 'met' }],
       },
-      betAmShalom(WALK_50, BUS, DRIVE),
+      betAmShalom(
+        { route: WALK_50, status: 'unmet' },
+        { route: BUS, status: 'met' },
+        { route: DRIVE },
+      ),
     ];
-    const right = [
+    const right: DestinationResult[] = [
       {
         id: 'park',
         title: 'Park or trail',
         closest: { name: 'Gillie Park' },
-        trips: [{ route: WALK_50, goal: GOAL }],
+        trips: [{ route: WALK_50, goal: GOAL, status: 'unmet' }],
       },
-      betAmShalom(WALK_20, NO_BUS, DRIVE),
+      betAmShalom(
+        { route: WALK_20, status: 'met' },
+        { route: NO_BUS, status: 'unmet' },
+        { route: DRIVE },
+      ),
     ];
 
     expect(pairDestinations(DESTINATIONS, [left, right])).toEqual([
@@ -125,7 +135,10 @@ describe('pairDestinations', () => {
   });
 
   test('leaves a gap on the side whose snapshot lacks a destination', () => {
-    const [park, bas] = pairDestinations(DESTINATIONS, [[betAmShalom(WALK_20, BUS, DRIVE)], []]);
+    const [park, bas] = pairDestinations(DESTINATIONS, [
+      [betAmShalom({ route: WALK_20 }, { route: BUS }, { route: DRIVE })],
+      [],
+    ]);
 
     expect(park?.closest).toEqual([null, null]);
     expect(park?.trips.map(({ sides }) => sides)).toEqual([

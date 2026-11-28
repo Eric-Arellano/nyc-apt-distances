@@ -6,9 +6,9 @@ import {
   parseSort,
   sortRows,
   sortSearch,
-  type TimeCell,
 } from './comparisonTable.ts';
 import type { ApartmentId } from './server/db/schema/public/Apartment.ts';
+import type { TripCell } from './travelTimes.ts';
 
 const KEYS = ['apartment', 'status', 'rent', 'hebrew-institute-walk'];
 
@@ -57,7 +57,7 @@ describe('sortRows', () => {
       status = 'interested',
       rent = null,
       minutes,
-    }: Partial<ApartmentRow> & { minutes?: TimeCell } = {},
+    }: Partial<ApartmentRow> & { minutes?: TripCell } = {},
   ): ApartmentRow {
     return {
       id: id as ApartmentId,
@@ -75,12 +75,15 @@ describe('sortRows', () => {
   }
 
   describe('by a time column', () => {
+    function walk(timeMinutes: number): TripCell {
+      return { kind: 'trip', route: { mode: 'walk', timeMinutes, distanceMiles: 1 } };
+    }
     const rows = [
-      row(1, { minutes: { kind: 'trip', minutes: 20 } }),
+      row(1, { minutes: walk(20) }),
       row(2, { minutes: { kind: 'missing' } }),
-      row(3, { minutes: { kind: 'trip', minutes: 5 } }),
-      row(4, { minutes: { kind: 'trip', minutes: null } }),
-      row(5, { minutes: { kind: 'trip', minutes: 12 } }),
+      row(3, { minutes: walk(5) }),
+      row(4, { minutes: { kind: 'trip', route: { mode: 'unavailable', tripMode: 'walk' } } }),
+      row(5, { minutes: walk(12) }),
     ];
 
     test('puts the shortest first, and missing or unroutable trips last', () => {

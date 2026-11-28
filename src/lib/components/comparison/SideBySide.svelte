@@ -18,10 +18,8 @@ import {
   type Pair,
   type PairedDestination,
   type PairedTrip,
-  routeMinutes,
-  type SideTrip,
 } from '#lib/sideBySide.ts';
-import type { TripMode } from '#lib/travelTimes.ts';
+import { routeMinutes, type TripCell, type TripMode } from '#lib/travelTimes.ts';
 import { resolve } from '$app/paths';
 import type { Snippet } from 'svelte';
 
@@ -66,7 +64,7 @@ function tripIcon({ mode, sides }: PairedTrip): string {
   return route ? routeIcon(route) : MODE_ICONS[mode];
 }
 
-function tripTint(side: SideTrip): string {
+function tripTint(side: TripCell): string {
   return side.kind === 'trip' && side.status ? GOAL_TINTS[side.status] : UNJUDGED_TINT;
 }
 </script>
@@ -162,7 +160,7 @@ function tripTint(side: SideTrip): string {
 {/snippet}
 
 {#snippet tripValue(
-  side: SideTrip,
+  side: TripCell,
 )}
   {#if side.kind === 'missing'}
     {@render blank()}

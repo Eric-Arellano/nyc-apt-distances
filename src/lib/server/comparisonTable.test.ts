@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { DestinationResult, Goal } from '#lib/travelTimes.ts';
+import type { DestinationResult } from '#lib/travelTimes.ts';
 import { TABLE_GROUPS, timeCell, toColumnGroups } from './comparisonTable.ts';
 import { DESTINATIONS, type Destination } from './destinations.ts';
 
@@ -92,41 +92,30 @@ describe('toColumnGroups', () => {
 });
 
 describe('timeCell', () => {
-  const GOAL: Goal = { strictness: 'should', idealMinutes: 10, maxMinutes: 20 };
   const column = { key: 'park-walk', destinationId: 'park', tripIndex: 0, icon: '🚶', title: '' };
+  const route = { mode: 'walk', timeMinutes: 15, distanceMiles: 0.7 } as const;
 
-  function results(trip: DestinationResult['trips'][number]): DestinationResult[] {
-    return [{ id: 'park', title: 'Park', closest: { name: 'Turnure Park' }, trips: [trip] }];
+  function results(trips: DestinationResult['trips']): DestinationResult[] {
+    return [{ id: 'park', title: 'Park', closest: { name: 'Turnure Park' }, trips }];
   }
 
-  test('judges the trip against its goal', () => {
-    const route = { mode: 'walk', timeMinutes: 15, distanceMiles: 0.7 } as const;
-    expect(timeCell(results({ goal: GOAL, route }), column)).toEqual({
-      kind: 'trip',
-      minutes: 15,
-      status: 'partial',
-    });
-  });
-
-  test('leaves a trip with no goal unjudged', () => {
-    const route = { mode: 'walk', timeMinutes: 15, distanceMiles: 0.7 } as const;
-    expect(timeCell(results({ route }), column)).toEqual({
-      kind: 'trip',
-      minutes: 15,
-      status: undefined,
-    });
-  });
-
-  test('counts no route as unmet', () => {
-    const route = { mode: 'unavailable', tripMode: 'walk' } as const;
-    expect(timeCell(results({ goal: GOAL, route }), column)).toEqual({
-      kind: 'trip',
-      minutes: null,
-      status: 'unmet',
-    });
+  test('reads the trip at the column’s position', () => {
+    const other = { mode: 'bike', timeMinutes: 5, distanceMiles: 0.7 } as const;
+    expect(
+      timeCell(results([{ route: other }, { route, status: 'partial' }]), {
+        ...column,
+        tripIndex: 1,
+      }),
+    ).toEqual({ kind: 'trip', route, status: 'partial' });
   });
 
   test('is missing when the snapshot lacks the destination', () => {
     expect(timeCell([], column)).toEqual({ kind: 'missing' });
+  });
+
+  test('is missing when the destination lacks the trip', () => {
+    expect(timeCell(results([{ route }]), { ...column, tripIndex: 1 })).toEqual({
+      kind: 'missing',
+    });
   });
 });

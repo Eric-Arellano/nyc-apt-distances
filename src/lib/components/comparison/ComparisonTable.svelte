@@ -2,14 +2,9 @@
 import { streetPart, withUnit } from '#lib/address.ts';
 import { formatDollars } from '#lib/apartmentDetails.ts';
 import { STATUS_LABELS } from '#lib/apartmentStatus.ts';
-import {
-  type ApartmentRow,
-  type ColumnGroup,
-  type Sort,
-  sortRows,
-  type TimeCell,
-} from '#lib/comparisonTable.ts';
+import { type ApartmentRow, type ColumnGroup, type Sort, sortRows } from '#lib/comparisonTable.ts';
 import { GOAL_TINTS, UNJUDGED_TINT } from '#lib/components/goalTints.ts';
+import { routeMinutes, type TripCell } from '#lib/travelTimes.ts';
 import { resolve } from '$app/paths';
 
 interface Props {
@@ -22,7 +17,7 @@ interface Props {
 const { groups, rows, sort, onsort }: Props = $props();
 
 const ALIGN = { start: 'items-start', center: 'items-center', end: 'items-end' } as const;
-const MISSING: TimeCell = { kind: 'missing' };
+const MISSING: TripCell = { kind: 'missing' };
 // Separates rent from status, and each destination's columns from the one before.
 const GROUP_RULE = 'border-l border-l-gray-700';
 
@@ -42,18 +37,18 @@ function ariaSort(key: string) {
   return sort.desc ? 'descending' : 'ascending';
 }
 
-function cellText(cell: TimeCell): string {
+function cellText(cell: TripCell): string {
   if (cell.kind === 'missing') return '—';
-  return cell.minutes === null ? 'None' : `${cell.minutes}`;
+  return `${routeMinutes(cell) ?? 'None'}`;
 }
 
-function cellTitle(cell: TimeCell): string | undefined {
+function cellTitle(cell: TripCell): string | undefined {
   if (cell.kind === 'missing') return 'Not calculated yet. Recalculate it on its page.';
-  return cell.minutes === null ? 'Google found no route' : undefined;
+  return routeMinutes(cell) === null ? 'Google found no route' : undefined;
 }
 
 // "Not for us" is out of the running, so its times are left untinted rather than compete.
-function cellTint(cell: TimeCell, dim: boolean): string | undefined {
+function cellTint(cell: TripCell, dim: boolean): string | undefined {
   if (cell.kind === 'missing') return 'text-muted-foreground';
   if (dim) return UNJUDGED_TINT;
   return cell.status && GOAL_TINTS[cell.status];
