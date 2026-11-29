@@ -5,7 +5,7 @@
 The app has every feature it was meant to have, so the work left is maintainability: the next
 person (most likely an agent, since nobody reviews closely any more) should be able to find
 things, trust the names, and change a rule in one place. UI, UX and correctness are out of
-scope. Every PR below preserves behavior. The one visible change is in PR 3, where the
+scope. Every PR below preserves behavior. The one visible change is in PR 2, where the
 side-by-side picker joins street and unit with no-break spaces, as the table already does.
 
 What a full read of the code found:
@@ -13,25 +13,24 @@ What a full read of the code found:
 - **The docs lag the app.** The README still introduces a distance calculator. It never says
   what someone editing `destinations.ts` most needs to know: which edits are free and which mark
   every saved apartment's travel times missing until they are recalculated, which is billed.
-- **Table columns point at trips by index.** `COMPARISON_GROUPS` names each column by
-  `tripIndex`. Reordering a destination's `trips` silently repoints a column at another trip;
-  only an out-of-range index throws. Each mode's emoji is defined in three places.
 
 ## Decisions
 
-- **The moves and renames have landed**, so the names below are final. **Docs last** (PR 4),
+- **The moves and renames have landed**, so the names below are final. **Docs last** (PR 3),
   so they describe the final layout.
 - **Every relative import names its file extension.** Biome's `useImportExtensions` enforces
   it in `.ts` files, but Biome doesn't check `.svelte` script blocks, so a move that touches a
   Svelte import writes `.ts` by hand.
 - **The shared/server pairing becomes the stated convention.** A feature's shared types and
   pure logic live in `src/lib/x.ts`. The half that reads `DESTINATIONS` or the database lives in
-  `src/lib/server/x.ts`, as `sideBySide`, `travelTimes` and `comparisonTable` already do. PR 4
+  `src/lib/server/x.ts`, as `sideBySide`, `travelTimes` and `comparisonTable` already do. PR 3
   writes it into `AGENTS.md`.
 - **Goals are judged where they meet stored routes**, in `toTripResults`. That is still read
   time, so editing a goal re-judges every apartment without recalculating.
 - **Column keys never change.** `?sort=` links carry them, and the `TABLE_GROUPS` key test pins
-  them. PR 1 must leave that test untouched and passing.
+  them. A key comes from the destination id, the trip's mode and its column label.
+- **Each trip declares its own table column**, in `destinations.ts`, so the README can call
+  columns free to change.
 - **Kept WET on purpose:**
   - `DetailsForm`'s six fields, since each differs.
   - The hidden-id `<input>` in each form.
@@ -49,25 +48,7 @@ What a full read of the code found:
   → `saveApartment`, …). Each body is one line that shows the pairing, and a rename changes
   the endpoint names.*
 
-## PR 1: Declare table columns on their trips
-
-- `Destination` gains `shortTitle`. `DestinationTrip` gains `column?: false | { icon?: string;
-  label?: string }`. Absent means a column with the mode's icon. `false` means no column, as for
-  Bet Am Shalom's drive, which keeps its comment.
-- `toColumnGroups(destinations)` derives the groups in `DESTINATIONS` order, skipping
-  destinations without a column, and has no error paths. Delete `ComparisonGroup`,
-  `COMPARISON_GROUPS`, the identity `MODE_NAMES` map in `server/comparisonTable.ts`, and the two
-  "rejects" tests.
-- One `MODE_ICONS: Record<TripMode, string>` goes beside `TripMode` in `lib/travelTimes.ts`, so
-  server code needn't import from `components/`. It is used by the column default, `format.ts`'s
-  `describeRoute` and `NO_ROUTE`, and `SideBySide`'s `tripIcon` fallback. While in `format.ts`,
-  collapse the identical walk, bike and drive branches and type `NO_ROUTE` by `TripMode`.
-- The current `COMPARISON_GROUPS` order already matches `DESTINATIONS`, so headers and columns
-  render identically.
-- *Rejected: keeping a separate column list that is "free to change" apart from `trips`. The only
-  freedom it has ever used is leaving a trip out, which `column: false` covers.*
-
-## PR 2: Tidy the apartment store, remote functions and routing
+## PR 1: Tidy the apartment store, remote functions and routing
 
 - `server/apartments.ts`:
   - `getApartment` throws a 404 like its three siblings, rather than returning `undefined`. The
@@ -95,7 +76,7 @@ What a full read of the code found:
   - `routing.test.ts` hoists the fake-timer setup it repeats in two `describe`s.
   - `server/sideBySide.test.ts` spells `day: 5` as `DayOfWeek.Friday`.
 
-## PR 3: Tidy the Svelte components
+## PR 2: Tidy the Svelte components
 
 - Add one `shortAddress(address, unit)` to `lib/address.ts`: the street part, then the unit,
   joined by ` · ` with explicit ` ` escapes. It replaces `ComparisonTable`'s inline copy,
@@ -114,7 +95,7 @@ What a full read of the code found:
   - `DetailsForm`'s per-instance `ORIGINAL_KEYS` → `detailKeys`.
   - Rewrap the over-long doc comment in `DestinationList.svelte.test.ts`.
 
-## PR 4: Revamp the docs
+## PR 3: Revamp the docs
 
 - **README:**
   - Open with what the app is now: it looks up an apartment's travel times to the places we
@@ -141,14 +122,12 @@ What a full read of the code found:
 
 - For every PR, run `npm run lint && npm run check && npm test`. Then read `git status` and the
   diff for secrets, absolute home paths and private addresses.
-- For PRs that touch Svelte (1, 3), run `svelte-autofixer` on each touched component until
+- For PRs that touch Svelte (2), run `svelte-autofixer` on each touched component until
   it is clean. Then run the app with `SITE_PASSWORD=<throwaway> MOCK=1 npm run dev`, which bills
   nothing, needs no Google key and doesn't read `.envrc`. A `.pglite/` that another branch has
   migrated refuses to start, so run it from a fresh worktree rather than touching that one.
   - Sign in, then screenshot `/` (sorted at least once), an apartment page, and
     `/compare?a=…&b=…` with Playwright. Compare them against `main`; they should be identical
-    apart from PR 3's no-break spaces.
+    apart from PR 2's no-break spaces.
   - Add test apartments only at public addresses, such as the fixtures' 100 Martine Ave.
   - Screenshots stay local, since `.pglite/` may hold real apartments.
-- After PR 1, check that the `TABLE_GROUPS` key test passes unchanged, so shared `?sort=` links
-  still resolve.
