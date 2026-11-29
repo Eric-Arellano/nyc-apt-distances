@@ -185,7 +185,7 @@ describe('SideBySide', () => {
           label: 'In play',
           options: [
             ['7 Saltbox Ln', true],
-            ['12 Juniper Row · 4B', false],
+            ['12 Juniper Row\u00a0·\u00a04B', false],
           ],
         },
         { label: 'Not for us', options: [['3 Millpond Ct', false]] },

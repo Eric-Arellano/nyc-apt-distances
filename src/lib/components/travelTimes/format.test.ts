@@ -16,25 +16,17 @@ describe('goalText', () => {
 });
 
 describe('formatRoute', () => {
-  test('bike', () => {
-    expect(formatRoute({ mode: 'bike', timeMinutes: 4, distanceMiles: 2.1 })).toEqual(
-      '🚴 4 minutes (2.1 miles)',
+  test.each([
+    ['walk', '🚶'],
+    ['bike', '🚴'],
+    ['drive', '🚗'],
+  ] as const)('gives a %s its time and distance', (mode, icon) => {
+    expect(formatRoute({ mode, timeMinutes: 4, distanceMiles: 2.1 })).toEqual(
+      `${icon} 4 minutes (2.1 miles)`,
     );
   });
 
-  test('drive', () => {
-    expect(formatRoute({ mode: 'drive', timeMinutes: 9, distanceMiles: 3.2 })).toEqual(
-      '🚗 9 minutes (3.2 miles)',
-    );
-  });
-
-  test('walk', () => {
-    expect(formatRoute({ mode: 'walk', timeMinutes: 4, distanceMiles: 2.1 })).toEqual(
-      '🚶 4 minutes (2.1 miles)',
-    );
-  });
-
-  describe('transit', () => {
+  describe('for a transit route', () => {
     const bus = { line: '40', vehicle: 'bus' } as const;
     const train = { line: 'Harlem', vehicle: 'train' } as const;
 
@@ -84,12 +76,12 @@ describe('formatRoute', () => {
     });
   });
 
-  test('unavailable', () => {
-    expect(formatRoute({ mode: 'unavailable', tripMode: 'walk' })).toEqual('🚶 No walking route');
-    expect(formatRoute({ mode: 'unavailable', tripMode: 'bike' })).toEqual('🚴 No bike route');
-    expect(formatRoute({ mode: 'unavailable', tripMode: 'transit' })).toEqual(
-      '🚆 No transit route',
-    );
-    expect(formatRoute({ mode: 'unavailable', tripMode: 'drive' })).toEqual('🚗 No driving route');
+  test.each([
+    ['walk', '🚶 No walking route'],
+    ['bike', '🚴 No bike route'],
+    ['transit', '🚆 No transit route'],
+    ['drive', '🚗 No driving route'],
+  ] as const)('says when a %s has no route', (tripMode, text) => {
+    expect(formatRoute({ mode: 'unavailable', tripMode })).toEqual(text);
   });
 });

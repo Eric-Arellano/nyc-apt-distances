@@ -5,10 +5,8 @@ export function goalText({ strictness, idealMinutes, maxMinutes }: Goal): string
   return idealMinutes === undefined ? limit : `${limit}; ideally within ${idealMinutes} minutes`;
 }
 
-/**
- * Describes a transit route's time and rides. Bee-Line lines are numbers, so a bus is named as one
- * rather than passing for a subway line.
- */
+// `40 bus -> Harlem`. Bee-Line lines are numbers, so a bus is named as one rather than passing for
+// a subway line.
 export function transitLines(rides: readonly Ride[]): string {
   return rides.map(({ line, vehicle }) => (vehicle === 'bus' ? `${line} bus` : line)).join(' -> ');
 }

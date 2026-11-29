@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'vitest';
-import { formatUnit, isValidAddress, parseUnit, streetPart, withUnit } from '#lib/address.ts';
+import {
+  formatUnit,
+  isValidAddress,
+  parseUnit,
+  shortAddress,
+  streetPart,
+  withUnit,
+} from '#lib/address.ts';
 
 describe('parseUnit', () => {
   test.each([
@@ -51,5 +58,17 @@ describe('streetPart', () => {
     ['12 Juniper Row', '12 Juniper Row'],
   ])('takes %j up to the first comma', (address, expected) => {
     expect(streetPart(address)).toBe(expected);
+  });
+});
+
+describe('shortAddress', () => {
+  test('follows the street with the unit', () => {
+    expect(shortAddress('1 Main St, White Plains, NY 10601', '4B')).toBe(
+      '1 Main St\u00a0·\u00a04B',
+    );
+  });
+
+  test('is the bare street without a unit', () => {
+    expect(shortAddress('1 Main St, White Plains, NY 10601', null)).toBe('1 Main St');
   });
 });

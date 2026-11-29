@@ -1,5 +1,5 @@
 <script lang="ts">
-import { streetPart, withUnit } from '#lib/address.ts';
+import { shortAddress, withUnit } from '#lib/address.ts';
 import { formatDollars } from '#lib/apartmentDetails.ts';
 import { STATUS_LABELS } from '#lib/apartmentStatus.ts';
 import { type ApartmentRow, type ColumnGroup, type Sort, sortRows } from '#lib/comparisonTable.ts';
@@ -96,8 +96,7 @@ function cellTint(cell: SnapshotTrip, dim: boolean): string | undefined {
           dim ? 'font-medium' : 'font-semibold',
         ]}
       >
-        <!-- No-break spaces, so a unit never wraps onto a line of its own. -->
-        {[streetPart(address), unit].filter(Boolean).join(' · ')}
+        {shortAddress(address, unit)}
       </a>
       {#if nextStep}
         <span class="mt-0.5 block truncate text-xs text-muted-foreground" title={nextStep}>
