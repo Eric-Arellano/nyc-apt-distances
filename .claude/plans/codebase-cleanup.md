@@ -5,8 +5,7 @@
 The app has every feature it was meant to have, so the work left is maintainability: the next
 person (most likely an agent, since nobody reviews closely any more) should be able to find
 things, trust the names, and change a rule in one place. UI, UX and correctness are out of
-scope. Every PR below preserves behavior. The one visible change is in PR 1, where the
-side-by-side picker joins street and unit with no-break spaces, as the table already does.
+scope, and the PR below changes no code.
 
 What a full read of the code found:
 
@@ -16,14 +15,14 @@ What a full read of the code found:
 
 ## Decisions
 
-- **The moves and renames have landed**, so the names below are final. **Docs last** (PR 2),
-  so they describe the final layout.
+- **The code cleanup has landed**, so the names below are final and the docs describe the
+  layout as it now is.
 - **Every relative import names its file extension.** Biome's `useImportExtensions` enforces
   it in `.ts` files, but Biome doesn't check `.svelte` script blocks, so a move that touches a
   Svelte import writes `.ts` by hand.
 - **The shared/server pairing becomes the stated convention.** A feature's shared types and
   pure logic live in `src/lib/x.ts`. The half that reads `DESTINATIONS` or the database lives in
-  `src/lib/server/x.ts`, as `sideBySide`, `travelTimes` and `comparisonTable` already do. PR 2
+  `src/lib/server/x.ts`, as `sideBySide`, `travelTimes` and `comparisonTable` already do. PR 1
   writes it into `AGENTS.md`.
 - **Goals are judged where they meet stored routes**, in `toTripResults`. That is still read
   time, so editing a goal re-judges every apartment without recalculating.
@@ -31,43 +30,8 @@ What a full read of the code found:
   them. A key comes from the destination id, the trip's mode and its column label.
 - **Each trip declares its own table column**, in `destinations.ts`, so the README can call
   columns free to change.
-- **Kept WET on purpose:**
-  - `DetailsForm`'s six fields, since each differs.
-  - The hidden-id `<input>` in each form.
-  - The three `NO_DETAILS` test copies. They are typed, so a new field fails the typecheck in all three.
-  - The `window` stub in two tests and `spyMaps` in two tests.
-  - `DestinationCard`'s own tint palette.
-  - The back link that the apartment and compare pages share.
-- *Rejected: renaming `GoalStatus` to tell it from apartment status, because renaming `status.ts` to
-  `apartmentStatus.ts` separates them at a fraction of the churn.*
-- *Rejected: a lint rule banning `../` imports. None reach outside `#lib` any more, and
-  `+layout.svelte`'s `../app.css` is legitimate.*
-- *Rejected: injecting destinations into `apartments.ts` so its tests use their own. That would
-  thread them through every caller for one test, and asserting less in that test does the job.*
-- *Rejected: renaming the remote functions to match their server counterparts (`addApartment`
-  → `saveApartment`, …). Each body is one line that shows the pairing, and a rename changes
-  the endpoint names.*
 
-## PR 1: Tidy the Svelte components
-
-- Add one `shortAddress(address, unit)` to `lib/address.ts`: the street part, then the unit,
-  joined by ` · ` with explicit ` ` escapes. It replaces `ComparisonTable`'s inline copy,
-  whose no-break spaces are invisible in the source, and `SideBySide`'s `shortName`.
-- Add `splitInPlay(items)` to `lib/apartmentStatus.ts`, used by `sortRows` and `SideBySide`'s
-  `inPlay`/`notForUs`.
-- Extract `components/apartment/MissingTravelTimes.svelte` from the apartment page: the
-  recalculate alert, its pending state and its error. The page then reads as its sections.
-- Extract `components/comparison/ApartmentSelect.svelte` from `SideBySide`'s sticky bar: one
-  side's native select laid over its name, keeping its comment. It is the largest
-  self-contained piece of a 334-line component.
-- `format.ts`: `transitLines`' doc says it describes the time, but it doesn't. Rewrite
-  `format.test.ts`'s bare titles (`'bike'`, `'drive'`, `'unavailable'`) as situations, per
-  `AGENTS.md`, with `test.each` for walk, bike and drive.
-- Small fixes:
-  - `DetailsForm`'s per-instance `ORIGINAL_KEYS` → `detailKeys`.
-  - Rewrap the over-long doc comment in `DestinationList.svelte.test.ts`.
-
-## PR 2: Revamp the docs
+## PR 1: Revamp the docs
 
 - **README:**
   - Open with what the app is now: it looks up an apartment's travel times to the places we
@@ -75,7 +39,8 @@ What a full read of the code found:
     compares apartments in a sortable table and side by side, behind one shared password.
   - Keep the run, dev-database, deploy and shadcn sections, rewrapping the two over-long lines.
   - Expand "Changing destinations and goals":
-    - Titles, goals, labels and columns are free to change.
+    - Titles, goals, labels and columns are free to change, except that a column's label is
+      part of its `?sort=` key.
     - Changing a place or trips, their order included, marks saved travel times missing until
       each apartment is recalculated by hand, which is billed.
   - "Interesting parts" gains two entries:
@@ -94,12 +59,3 @@ What a full read of the code found:
 
 - For every PR, run `npm run lint && npm run check && npm test`. Then read `git status` and the
   diff for secrets, absolute home paths and private addresses.
-- For the PR that touches Svelte (1), run `svelte-autofixer` on each touched component until
-  it is clean. Then run the app with `SITE_PASSWORD=<throwaway> MOCK=1 npm run dev`, which bills
-  nothing, needs no Google key and doesn't read `.envrc`. A `.pglite/` that another branch has
-  migrated refuses to start, so run it from a fresh worktree rather than touching that one.
-  - Sign in, then screenshot `/` (sorted at least once), an apartment page, and
-    `/compare?a=…&b=…` with Playwright. Compare them against `main`; they should be identical
-    apart from PR 1's no-break spaces.
-  - Add test apartments only at public addresses, such as the fixtures' 100 Martine Ave.
-  - Screenshots stay local, since `.pglite/` may hold real apartments.

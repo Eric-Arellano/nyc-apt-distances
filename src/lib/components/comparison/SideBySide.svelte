@@ -1,15 +1,13 @@
 <script lang="ts">
 import ArrowLeftRightIcon from '@lucide/svelte/icons/arrow-left-right';
 import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
-import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
-import { streetPart } from '#lib/address.ts';
 import { formatDollars, siteName } from '#lib/apartmentDetails.ts';
 import { STATUS_LABELS } from '#lib/apartmentStatus.ts';
 import LinkedText from '#lib/components/apartment/LinkedText.svelte';
+import ApartmentSelect from '#lib/components/comparison/ApartmentSelect.svelte';
 import { GOAL_TINTS, UNJUDGED_TINT } from '#lib/components/goalTints.ts';
 import { goalText, routeIcon, transitLines } from '#lib/components/travelTimes/format.ts';
-import * as NativeSelect from '#lib/components/ui/native-select/index.ts';
 import type { ApartmentId } from '#lib/server/db/schema/public/Apartment.ts';
 import {
   type ApartmentChoice,
@@ -46,13 +44,7 @@ const MODE_NAMES: Record<TripMode, string> = {
   drive: 'Drive',
 };
 
-const inPlay = $derived(choices.filter(({ status }) => status !== 'not_for_us'));
-const notForUs = $derived(choices.filter(({ status }) => status === 'not_for_us'));
 const anyChosen = $derived(apartments.some(Boolean));
-
-function shortName({ address, unit }: { address: string; unit: string | null }): string {
-  return [streetPart(address), unit].filter(Boolean).join(' · ');
-}
 
 // From a route when either side has one, since a transit trip's icon says bus or train. A side
 // with no route would say only the mode.
@@ -193,52 +185,14 @@ function tripTint(side: SnapshotTrip): string {
     </button>
     {#each SIDES as side (side)}
       {@const apartment = apartments[side]}
-      {@const other = apartments[OTHER[side]]}
       <div class="flex min-w-0 flex-col gap-1">
-        <!-- A native select, so a phone shows its own picker, laid transparent over the name so
-             a long one wraps rather than being cut off at phone width. -->
-        <div
-          class="relative rounded-md border border-input bg-gray-950 py-2 pr-8 pl-3 shadow-xs focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 hover:bg-gray-900"
-        >
-          <span
-            aria-hidden="true"
-            class={[
-              'block leading-snug font-semibold wrap-anywhere sm:text-lg',
-              !apartment && 'text-muted-foreground',
-            ]}
-          >
-            {apartment ? shortName(apartment) : 'Choose an apartment'}
-          </span>
-          <ChevronDownIcon
-            aria-hidden="true"
-            class="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <select
-            class="absolute inset-0 size-full cursor-pointer appearance-none opacity-0"
-            value={apartment?.id ?? ''}
-            aria-label={SIDE_NAMES[side]}
-            onchange={(event) => onchoose(side, Number(event.currentTarget.value) as ApartmentId)}
-          >
-            {#if !apartment}
-              <NativeSelect.Option value="" disabled>Choose an apartment</NativeSelect.Option>
-            {/if}
-            {#each [
-              { label: 'In play', group: inPlay },
-              { label: 'Not for us', group: notForUs },
-            ] as { label, group } (label)}
-              {#if group.length > 0}
-                <NativeSelect.OptGroup {label}>
-                  {#each group as choice (choice.id)}
-                    <!-- Disabled rather than hidden, so both lists read the same. -->
-                    <NativeSelect.Option value={choice.id} disabled={choice.id === other?.id}>
-                      {shortName(choice)}
-                    </NativeSelect.Option>
-                  {/each}
-                </NativeSelect.OptGroup>
-              {/if}
-            {/each}
-          </select>
-        </div>
+        <ApartmentSelect
+          label={SIDE_NAMES[side]}
+          {choices}
+          {apartment}
+          otherId={apartments[OTHER[side]]?.id}
+          onchoose={(id) => onchoose(side, id)}
+        />
         {#if apartment}
           <a
             href={resolve('/apartments/[id=apartmentId]', { id: apartment.id })}

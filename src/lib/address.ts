@@ -25,3 +25,8 @@ export function isValidAddress(address: string): boolean {
 export function streetPart(address: string): string {
   return address.split(',')[0]?.trim() ?? address;
 }
+
+// No-break spaces, so a unit never wraps onto a line of its own.
+export function shortAddress(address: string, unit: string | null): string {
+  return [streetPart(address), unit].filter(Boolean).join('\u00a0·\u00a0');
+}

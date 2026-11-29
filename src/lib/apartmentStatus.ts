@@ -11,3 +11,12 @@ export const STATUS_LABELS: Record<ApartmentStatus, string> = {
 };
 
 export const STATUSES = Object.keys(STATUS_LABELS) as ApartmentStatus[];
+
+export function splitInPlay<T extends { status: ApartmentStatus }>(
+  items: readonly T[],
+): { inPlay: T[]; notForUs: T[] } {
+  return {
+    inPlay: items.filter(({ status }) => status !== 'not_for_us'),
+    notForUs: items.filter(({ status }) => status === 'not_for_us'),
+  };
+}

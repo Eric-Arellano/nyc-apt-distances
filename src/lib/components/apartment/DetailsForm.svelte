@@ -20,7 +20,7 @@ const { id, details, onclose }: Props = $props();
 
 // What the form opened with, kept even if the page reloads its data while this is open.
 const original = untrack(() => toDetailsInput(details));
-const ORIGINAL_KEYS = Object.keys(original) as DetailKey[];
+const detailKeys = Object.keys(original) as DetailKey[];
 
 // A form's state and errors outlive the component, so each opening gets a new instance, or a
 // cancelled edit would come back.
@@ -55,7 +55,7 @@ beforeNavigate((navigation) => {
 
 <form {...enhanceSave} class="flex max-w-2xl flex-col gap-6">
   <input {...save.fields.id.as('hidden', String(id))}>
-  {#each ORIGINAL_KEYS as key (key)}
+  {#each detailKeys as key (key)}
     <input {...save.fields.original[key].as('hidden', original[key])}>
   {/each}
 

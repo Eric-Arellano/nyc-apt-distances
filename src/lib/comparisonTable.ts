@@ -1,5 +1,5 @@
 import { streetPart } from '#lib/address.ts';
-import { STATUSES } from '#lib/apartmentStatus.ts';
+import { STATUSES, splitInPlay } from '#lib/apartmentStatus.ts';
 import type { ApartmentId } from '#lib/server/db/schema/public/Apartment.ts';
 import type ApartmentStatus from '#lib/server/db/schema/public/ApartmentStatus.ts';
 import { type SnapshotTrip, tripMinutes } from '#lib/travelTimes.ts';
@@ -97,8 +97,5 @@ export function sortRows(
     if (order !== 0) return desc ? -order : order;
     return b.id - a.id;
   });
-  return {
-    inPlay: sorted.filter(({ status }) => status !== 'not_for_us'),
-    notForUs: sorted.filter(({ status }) => status === 'not_for_us'),
-  };
+  return splitInPlay(sorted);
 }

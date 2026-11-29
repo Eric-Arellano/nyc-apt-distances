@@ -7,9 +7,9 @@ import DestinationList from './DestinationList.svelte';
 const BET_AM_SHALOM_GOAL: Goal = { strictness: 'should', idealMinutes: 30, maxMinutes: 45 };
 
 /**
- * The station's bike meets its goal while its walk is only partial. The park names its closest. Bet Am Shalom's walk misses,
- * its Friday bus meets, it has no Saturday route, and its drive is past its only limit. CBST's
- * trip has no goal, so it is never judged.
+ * The station's bike meets its goal while its walk is only partial. The park names its closest.
+ * Bet Am Shalom's walk misses, its Friday bus meets, it has no Saturday route, and its drive is
+ * past its only limit. CBST's trip has no goal, so it is never judged.
  */
 const DESTINATIONS: DestinationResult[] = [
   {
