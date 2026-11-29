@@ -1,21 +1,18 @@
 import { error } from '@sveltejs/kit';
-import type { Kysely } from 'kysely';
 import { type ApartmentDetails, changedDetails } from '#lib/apartmentDetails.ts';
 import type { ApartmentRow } from '#lib/comparisonTable.ts';
 import type { ApartmentChoice } from '#lib/sideBySide.ts';
 import type { DestinationResult } from '#lib/travelTimes.ts';
 import type { Coordinates } from './closest.ts';
 import { TABLE_GROUPS, timeCell } from './comparisonTable.ts';
-import type Database from './db/schema/Database.ts';
-import type { ApartmentId } from './db/schema/public/Apartment.ts';
+import type { Db } from './db/createDatabase.ts';
+import type { ApartmentId, ApartmentUpdate } from './db/schema/public/Apartment.ts';
 import type ApartmentStatus from './db/schema/public/ApartmentStatus.ts';
 import { DESTINATIONS, ORIGIN_COUNTY } from './destinations.ts';
 import type { Maps } from './maps/maps.ts';
 import { computeTravelTimes, type TravelTimeEntry, toDestinationResults } from './travelTimes.ts';
 
-type Db = Kysely<Database>;
-
-const NOT_FOUND = 'No saved apartment has that link.';
+export const APARTMENT_NOT_FOUND = 'No saved apartment has that link.';
 
 export interface ApartmentSummary {
   id: ApartmentId;
@@ -39,6 +36,11 @@ export interface ApartmentView {
   travelTimesComputedAt: Date;
   results: DestinationResult[];
   missing: string[]; // Titles of destinations the snapshot has no current entry for.
+}
+
+// Kanel types `jsonb` reads as `unknown`. The column holds what `computeTravelTimes` returned.
+function readSnapshot(travelTimes: unknown) {
+  return toDestinationResults(travelTimes as TravelTimeEntry[], DESTINATIONS);
 }
 
 async function computeSnapshot(address: string, coordinates: Coordinates, maps: Maps) {
@@ -104,7 +106,7 @@ export async function recomputeApartment(db: Db, maps: Maps, id: ApartmentId): P
     .select('address')
     .where('id', '=', id)
     .executeTakeFirst();
-  if (!saved) error(404, NOT_FOUND);
+  if (!saved) error(404, APARTMENT_NOT_FOUND);
 
   const { placeId, coordinates } = await maps.geocode(saved.address, ORIGIN_COUNTY);
   await db
@@ -114,6 +116,15 @@ export async function recomputeApartment(db: Db, maps: Maps, id: ApartmentId): P
     .execute();
 }
 
+async function updateApartment(db: Db, id: ApartmentId, values: ApartmentUpdate): Promise<void> {
+  const { numUpdatedRows } = await db
+    .updateTable('apartment')
+    .set(values)
+    .where('id', '=', id)
+    .executeTakeFirstOrThrow();
+  if (numUpdatedRows === 0n) error(404, APARTMENT_NOT_FOUND);
+}
+
 export async function updateApartmentDetails(
   db: Db,
   id: ApartmentId,
@@ -121,13 +132,7 @@ export async function updateApartmentDetails(
 ): Promise<void> {
   const changes = changedDetails(edited, original);
   if (Object.keys(changes).length === 0) return;
-
-  const { numUpdatedRows } = await db
-    .updateTable('apartment')
-    .set(changes)
-    .where('id', '=', id)
-    .executeTakeFirstOrThrow();
-  if (numUpdatedRows === 0n) error(404, NOT_FOUND);
+  await updateApartment(db, id, changes);
 }
 
 export async function setApartmentStatus(
@@ -135,12 +140,7 @@ export async function setApartmentStatus(
   id: ApartmentId,
   status: ApartmentStatus,
 ): Promise<void> {
-  const { numUpdatedRows } = await db
-    .updateTable('apartment')
-    .set({ status })
-    .where('id', '=', id)
-    .executeTakeFirstOrThrow();
-  if (numUpdatedRows === 0n) error(404, NOT_FOUND);
+  await updateApartment(db, id, { status });
 }
 
 // Deleting an apartment already gone succeeds, since the other person may have just deleted it.
@@ -148,9 +148,9 @@ export async function deleteApartment(db: Db, id: ApartmentId): Promise<void> {
   await db.deleteFrom('apartment').where('id', '=', id).execute();
 }
 
-export async function getApartment(db: Db, id: ApartmentId): Promise<ApartmentView | undefined> {
+export async function getApartment(db: Db, id: ApartmentId): Promise<ApartmentView> {
   const row = await db.selectFrom('apartment').selectAll().where('id', '=', id).executeTakeFirst();
-  if (!row) return undefined;
+  if (!row) error(404, APARTMENT_NOT_FOUND);
 
   const { unit, rent, listingUrl, nextStep, agentContact, notes } = row;
   return {
@@ -159,8 +159,7 @@ export async function getApartment(db: Db, id: ApartmentId): Promise<ApartmentVi
     status: row.status,
     details: { unit, rent, listingUrl, nextStep, agentContact, notes },
     travelTimesComputedAt: row.travelTimesComputedAt,
-    // Kanel types `jsonb` reads as `unknown`. The column holds what `computeTravelTimes` returned.
-    ...toDestinationResults(row.travelTimes as TravelTimeEntry[], DESTINATIONS),
+    ...readSnapshot(row.travelTimes),
   };
 }
 
@@ -182,7 +181,7 @@ export async function listApartments(db: Db): Promise<ApartmentRow[]> {
     .orderBy('id', 'desc')
     .execute();
   return rows.map(({ travelTimes, ...row }) => {
-    const { results } = toDestinationResults(travelTimes as TravelTimeEntry[], DESTINATIONS);
+    const { results } = readSnapshot(travelTimes);
     const times = TABLE_COLUMNS.map((column) => [column.key, timeCell(results, column)]);
     return { ...row, times: Object.fromEntries(times) };
   });

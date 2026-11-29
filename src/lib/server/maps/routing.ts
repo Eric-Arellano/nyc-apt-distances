@@ -3,7 +3,7 @@
 import { DateTime } from 'luxon';
 import { fetchGoogle } from '#lib/server/maps/googleFetch.ts';
 import { nextOccurrence, type WeeklyTime } from '#lib/server/maps/weeklyTime.ts';
-import type { Ride, Route } from '#lib/travelTimes.ts';
+import type { Ride, Route, TripMode } from '#lib/travelTimes.ts';
 
 const COMPUTE_ROUTES_URL = 'https://routes.googleapis.com/directions/v2:computeRoutes';
 
@@ -11,22 +11,17 @@ const MODES = {
   walk: {
     travelMode: 'WALK',
     fieldMask: 'routes.duration,routes.distanceMeters',
-    bufferMinutes: 0,
   },
-  // The buffer is time to get the bike out and locked up.
   bike: {
     travelMode: 'BICYCLE',
     fieldMask: 'routes.duration,routes.distanceMeters',
-    bufferMinutes: 2,
   },
   // `routingPreference` is valid only for driving and two-wheeler trips; on other modes Google
   // rejects the request. Only `TRAFFIC_AWARE` reads `departureTime`, and it bills at a higher rate.
-  // The buffer is time to park.
   drive: {
     travelMode: 'DRIVE',
     fieldMask: 'routes.duration,routes.distanceMeters',
     routingPreference: 'TRAFFIC_AWARE',
-    bufferMinutes: 5,
   },
   // A step's `travelMode` is always present, unlike `transitDetails`, which a field mask can leave
   // empty. Metro-North lines have a `name` but no `nameShort`. Bee-Line buses report `BUS`. The
@@ -35,9 +30,11 @@ const MODES = {
     travelMode: 'TRANSIT',
     fieldMask:
       'routes.duration,routes.legs.steps.travelMode,routes.legs.steps.staticDuration,routes.legs.steps.transitDetails.stopDetails.arrivalTime,routes.legs.steps.transitDetails.transitLine.name,routes.legs.steps.transitDetails.transitLine.nameShort,routes.legs.steps.transitDetails.transitLine.vehicle.type',
-    bufferMinutes: 0,
   },
 } as const;
+
+// Added to Google's time: to get the bike out and locked up, and to park.
+const BUFFER_MINUTES: Record<TripMode, number> = { walk: 0, bike: 2, drive: 5, transit: 0 };
 
 /**
  * Google's `TransitVehicle.TransitVehicleType` values for buses. Every other type reads as a train.
@@ -67,10 +64,10 @@ export interface ComputeRoutesResponse {
 
 type GoogleRoute = NonNullable<ComputeRoutesResponse['routes']>[number];
 
-export interface RouteRequest {
-  body: Record<string, unknown>;
-  fieldMask: string;
-}
+export type RouteRequest = { body: Record<string, unknown>; fieldMask: string } & (
+  | { mode: 'walk' | 'bike' | 'drive' }
+  | { mode: 'transit'; arriveBy: DateTime } // The target `body` asks to arrive by.
+);
 
 export async function computeRoutes(
   key: string,
@@ -193,35 +190,39 @@ export interface RouteOptions {
 }
 
 export function routeRequest({ origin, dest, trip }: RouteOptions): RouteRequest {
-  const { fieldMask, bufferMinutes: _, ...modeFields } = MODES[trip.mode];
+  const { fieldMask, ...modeFields } = MODES[trip.mode];
   const body = { origin: { address: origin }, destination: { address: dest }, ...modeFields };
   switch (trip.mode) {
-    case 'transit':
+    case 'transit': {
+      const arriveBy = nextOccurrence(trip.arriveBy);
       return {
+        mode: 'transit',
+        arriveBy,
         fieldMask,
-        body: { ...body, arrivalTime: nextOccurrence(trip.arriveBy).toUTC().toISO() },
+        body: { ...body, arrivalTime: arriveBy.toUTC().toISO() },
       };
+    }
     case 'drive':
       return {
+        mode: 'drive',
         fieldMask,
         body: { ...body, departureTime: nextOccurrence(trip.departAt).toUTC().toISO() },
       };
     default:
-      return { fieldMask, body };
+      return { mode: trip.mode, fieldMask, body };
   }
 }
 
 async function requestRoute(key: string, options: RouteOptions): Promise<Route> {
   const request = routeRequest(options);
   const response = await computeRoutes(key, request);
-  const { trip } = options;
-  if (trip.mode !== 'transit') return parseDistanceRoute(response, trip.mode);
   // The target the request asked for. A second `nextOccurrence` could already be a week later.
-  return parseTransitRoute(response, DateTime.fromISO(String(request.body.arrivalTime)));
+  if (request.mode === 'transit') return parseTransitRoute(response, request.arriveBy);
+  return parseDistanceRoute(response, request.mode);
 }
 
 export async function computeRoute(key: string, options: RouteOptions): Promise<Route> {
   const route = await requestRoute(key, options);
   if (route.mode === 'unavailable') return route;
-  return { ...route, timeMinutes: route.timeMinutes + MODES[options.trip.mode].bufferMinutes };
+  return { ...route, timeMinutes: route.timeMinutes + BUFFER_MINUTES[options.trip.mode] };
 }

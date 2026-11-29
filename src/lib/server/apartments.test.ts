@@ -1,4 +1,3 @@
-import type { Kysely } from 'kysely';
 import * as v from 'valibot';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { type ApartmentDetails, ApartmentDetailsSchema } from '#lib/apartmentDetails.ts';
@@ -21,14 +20,14 @@ import {
   updateApartmentDetails,
 } from './apartments.ts';
 import { TABLE_GROUPS } from './comparisonTable.ts';
-import type Database from './db/schema/Database.ts';
+import type { Db } from './db/createDatabase.ts';
 import type { ApartmentId } from './db/schema/public/Apartment.ts';
 import { DESTINATIONS, ORIGIN_COUNTY } from './destinations.ts';
 import { fakeMaps } from './maps/fakeMaps.ts';
-import { googleMaps } from './maps/maps.ts';
+import { googleMaps, type Maps } from './maps/maps.ts';
 import { computeTravelTimes, type TravelTimeEntry, toDestinationResults } from './travelTimes.ts';
 
-let db: Kysely<Database>;
+let db: Db;
 
 beforeAll(async () => {
   db = await createTestDatabase();
@@ -68,6 +67,11 @@ function spyMaps() {
   return { geocode: vi.fn(fakeMaps.geocode), computeRoute: vi.fn(fakeMaps.computeRoute) };
 }
 
+const NOT_FOUND = {
+  status: 404,
+  body: { message: 'No saved apartment has that link.', status: 404 },
+};
+
 async function save(
   address: string,
   { unit = null, allowDuplicate = false }: { unit?: string | null; allowDuplicate?: boolean } = {},
@@ -75,6 +79,14 @@ async function save(
   const outcome = await saveApartment(db, fakeMaps, { address, unit, allowDuplicate });
   if (outcome.kind !== 'saved') throw new Error(`Expected a save, got ${outcome.kind}`);
   return outcome.id;
+}
+
+function saveOutcome(
+  address: string,
+  { unit = null }: { unit?: string | null } = {},
+  maps: Maps = fakeMaps,
+): Promise<SaveOutcome> {
+  return saveApartment(db, maps, { address, unit, allowDuplicate: false });
 }
 
 async function freshEntries(address: string): Promise<TravelTimeEntry[]> {
@@ -113,8 +125,8 @@ describe('getApartment', () => {
     });
   });
 
-  test('returns nothing for an unknown id', async () => {
-    expect(await getApartment(db, 404 as ApartmentId)).toBeUndefined();
+  test('refuses an unknown id with a 404', async () => {
+    await expect(getApartment(db, 404 as ApartmentId)).rejects.toEqual(NOT_FOUND);
   });
 
   describe('with a stale snapshot', () => {
@@ -125,8 +137,8 @@ describe('getApartment', () => {
 
       const apartment = await getApartment(db, id);
 
-      expect(apartment?.missing).toEqual([DESTINATIONS[0]?.title, DESTINATIONS[1]?.title]);
-      expect(apartment?.results.map((result) => result.id)).toEqual(rest.map(({ id }) => id));
+      expect(apartment.missing).toEqual([DESTINATIONS[0]?.title, DESTINATIONS[1]?.title]);
+      expect(apartment.results.map((result) => result.id)).toEqual(rest.map(({ id }) => id));
     });
   });
 });
@@ -153,11 +165,7 @@ describe('saveApartment', () => {
       const fetchMock = vi.fn(fakeGoogle);
       vi.stubGlobal('fetch', fetchMock);
 
-      const outcome = await saveApartment(db, GOOGLE, {
-        address: '1 Main St',
-        unit: null,
-        allowDuplicate: false,
-      });
+      const outcome = await saveOutcome('1 Main St', {}, GOOGLE);
 
       expect(outcome).toEqual({ kind: 'saved', id: expect.any(Number) });
       expect(fetchMock).toHaveBeenCalled();
@@ -166,11 +174,7 @@ describe('saveApartment', () => {
     test('refuses an address Google cannot find, saving nothing', async () => {
       vi.stubGlobal('fetch', async () => Response.json(geocodeZeroResults));
 
-      const saving = saveApartment(db, GOOGLE, {
-        address: 'nowhere',
-        unit: null,
-        allowDuplicate: false,
-      });
+      const saving = saveOutcome('nowhere', {}, GOOGLE);
 
       await expect(saving).rejects.toEqual({
         status: 400,
@@ -185,11 +189,7 @@ describe('saveApartment', () => {
       const id = await save('1 Main St');
       const maps = spyMaps();
 
-      const outcome = await saveApartment(db, maps, {
-        address: '1 main st ',
-        unit: null,
-        allowDuplicate: false,
-      });
+      const outcome = await saveOutcome('1 main st ', {}, maps);
 
       expect(outcome).toEqual({
         kind: 'duplicate',
@@ -212,26 +212,22 @@ describe('saveApartment', () => {
 
       const second = await save('1 Main St', { unit: '5A' });
 
-      expect((await getApartment(db, second))?.details.unit).toBe('5A');
+      expect((await getApartment(db, second)).details.unit).toBe('5A');
     });
 
     test("copies the building's travel times rather than routing again", async () => {
       const first = await save('1 Main St', { unit: '4B' });
       const maps = spyMaps();
 
-      const outcome = await saveApartment(db, maps, {
-        address: '1 Main St',
-        unit: '5A',
-        allowDuplicate: false,
-      });
+      const outcome = await saveOutcome('1 Main St', { unit: '5A' }, maps);
 
       if (outcome.kind !== 'saved') throw new Error(`Expected a save, got ${outcome.kind}`);
       const [copy, original] = await Promise.all([
         getApartment(db, outcome.id),
         getApartment(db, first),
       ]);
-      expect(copy?.travelTimesComputedAt).toEqual(original?.travelTimesComputedAt);
-      expect(copy?.results).toEqual(original?.results);
+      expect(copy.travelTimesComputedAt).toEqual(original.travelTimesComputedAt);
+      expect(copy.results).toEqual(original.results);
       expect(maps.computeRoute).not.toHaveBeenCalled();
     });
 
@@ -244,11 +240,7 @@ describe('saveApartment', () => {
     ])('asks about %s', async (_, savedUnit, unit) => {
       await save('1 Main St', { unit: savedUnit });
 
-      const outcome = await saveApartment(db, fakeMaps, {
-        address: '1 Main St',
-        unit,
-        allowDuplicate: false,
-      });
+      const outcome = await saveOutcome('1 Main St', { unit });
 
       expect(outcome.kind).toBe('duplicate');
     });
@@ -258,11 +250,7 @@ describe('saveApartment', () => {
       await save('1 Main St', { unit: '5A', allowDuplicate: true });
       const same = await save('1 Main St', { unit: '4B', allowDuplicate: true });
 
-      const outcome = await saveApartment(db, fakeMaps, {
-        address: '1 Main St',
-        unit: '4B',
-        allowDuplicate: false,
-      });
+      const outcome = await saveOutcome('1 Main St', { unit: '4B' });
 
       expect(outcome).toEqual({
         kind: 'duplicate',
@@ -283,18 +271,15 @@ describe('recomputeApartment', () => {
     await recomputeApartment(db, fakeMaps, id);
 
     const apartment = await getApartment(db, id);
-    expect(apartment?.missing).toEqual([]);
-    expect(apartment?.results).toEqual(
+    expect(apartment.missing).toEqual([]);
+    expect(apartment.results).toEqual(
       toDestinationResults(await freshEntries('1 Main St'), DESTINATIONS).results,
     );
-    expect(apartment?.travelTimesComputedAt.getTime()).toBeGreaterThan(longAgo.getTime());
+    expect(apartment.travelTimesComputedAt.getTime()).toBeGreaterThan(longAgo.getTime());
   });
 
   test('refuses an unknown id with a 404', async () => {
-    await expect(recomputeApartment(db, fakeMaps, 404 as ApartmentId)).rejects.toEqual({
-      status: 404,
-      body: { message: 'No saved apartment has that link.', status: 404 },
-    });
+    await expect(recomputeApartment(db, fakeMaps, 404 as ApartmentId)).rejects.toEqual(NOT_FOUND);
   });
 });
 
@@ -312,7 +297,7 @@ describe('updateApartmentDetails', () => {
 
     await updateApartmentDetails(db, id, { edited, original: NO_DETAILS });
 
-    expect((await getApartment(db, id))?.details).toEqual({
+    expect((await getApartment(db, id)).details).toEqual({
       unit: '4B',
       rent: 2850,
       listingUrl: 'https://example.com/listing/1',
@@ -329,7 +314,7 @@ describe('updateApartmentDetails', () => {
 
     await updateApartmentDetails(db, id, { edited: NO_DETAILS, original: withNotes });
 
-    expect((await getApartment(db, id))?.details).toEqual(NO_DETAILS);
+    expect((await getApartment(db, id)).details).toEqual(NO_DETAILS);
   });
 
   describe('when someone else saved since the form opened', () => {
@@ -345,7 +330,7 @@ describe('updateApartmentDetails', () => {
         original: NO_DETAILS,
       });
 
-      expect((await getApartment(db, id))?.details).toEqual({
+      expect((await getApartment(db, id)).details).toEqual({
         ...NO_DETAILS,
         rent: 2850,
         notes: 'Their note',
@@ -359,10 +344,7 @@ describe('updateApartmentDetails', () => {
         edited: { ...NO_DETAILS, rent: 2850 },
         original: NO_DETAILS,
       }),
-    ).rejects.toEqual({
-      status: 404,
-      body: { message: 'No saved apartment has that link.', status: 404 },
-    });
+    ).rejects.toEqual(NOT_FOUND);
   });
 });
 
@@ -372,14 +354,11 @@ describe('setApartmentStatus', () => {
 
     await setApartmentStatus(db, id, 'visited');
 
-    expect((await getApartment(db, id))?.status).toBe('visited');
+    expect((await getApartment(db, id)).status).toBe('visited');
   });
 
   test('refuses an unknown id with a 404', async () => {
-    await expect(setApartmentStatus(db, 404 as ApartmentId, 'visited')).rejects.toEqual({
-      status: 404,
-      body: { message: 'No saved apartment has that link.', status: 404 },
-    });
+    await expect(setApartmentStatus(db, 404 as ApartmentId, 'visited')).rejects.toEqual(NOT_FOUND);
   });
 });
 

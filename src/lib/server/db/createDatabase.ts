@@ -3,13 +3,15 @@ import { CamelCasePlugin, type Dialect, Kysely, PGliteDialect, PostgresDialect }
 import pg from 'pg';
 import type Database from './schema/Database.ts';
 
+export type Db = Kysely<Database>;
+
 export type DatabaseTarget =
   | { kind: 'postgres'; url: string }
   // Without a directory, PGlite keeps the database in memory. A `snapshot` is a `dumpDataDir()`
   // tarball to start from instead of running initdb.
   | { kind: 'pglite'; dataDir?: string; snapshot?: Blob };
 
-export function createDatabase(target: DatabaseTarget): Kysely<Database> {
+export function createDatabase(target: DatabaseTarget): Db {
   return new Kysely({
     dialect: createDialect(target),
     // Without `maintainNestedObjectKeys`, it would also rename keys inside `jsonb` values, so a

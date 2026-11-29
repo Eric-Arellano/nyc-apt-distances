@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { DestinationResult, Goal } from '#lib/travelTimes.ts';
 import { PARKS } from './candidateLocations.ts';
 import type { Destination } from './destinations.ts';
+import { DayOfWeek } from './maps/weeklyTime.ts';
 import { pairDestinations } from './sideBySide.ts';
 
 const GOAL: Goal = { strictness: 'should', idealMinutes: 30, maxMinutes: 45 };
@@ -22,11 +23,11 @@ const DESTINATIONS: Destination[] = [
     trips: [
       { trip: { mode: 'walk' }, goal: GOAL },
       {
-        trip: { mode: 'transit', arriveBy: { day: 5, hour: 18, minute: 15 } },
+        trip: { mode: 'transit', arriveBy: { day: DayOfWeek.Friday, hour: 18, minute: 15 } },
         goal: GOAL,
         label: 'Friday 6:15 pm',
       },
-      { trip: { mode: 'drive', departAt: { day: 5, hour: 18, minute: 0 } } },
+      { trip: { mode: 'drive', departAt: { day: DayOfWeek.Friday, hour: 18, minute: 0 } } },
     ],
   },
 ];

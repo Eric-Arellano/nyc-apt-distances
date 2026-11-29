@@ -1,21 +1,24 @@
 import { error } from '@sveltejs/kit';
 import { parseApartmentId } from '#lib/apartmentId.ts';
-import { type ApartmentView, getApartment, listApartmentChoices } from '#lib/server/apartments.ts';
+import {
+  APARTMENT_NOT_FOUND,
+  type ApartmentView,
+  getApartment,
+  listApartmentChoices,
+} from '#lib/server/apartments.ts';
 import { getDatabase } from '#lib/server/database.ts';
+import type { Db } from '#lib/server/db/createDatabase.ts';
 import { DESTINATIONS } from '#lib/server/destinations.ts';
 import { pairDestinations } from '#lib/server/sideBySide.ts';
 import { type ComparedApartment, type Pair, pairMap } from '#lib/sideBySide.ts';
 import type { PageServerLoad } from './$types';
 
-type Db = Awaited<ReturnType<typeof getDatabase>>;
-
 // `null` for a side not chosen yet. An unknown id is a 404, as on the apartment's own page.
 async function loadSide(db: Db, param: string | null): Promise<ApartmentView | null> {
   if (!param) return null;
   const id = parseApartmentId(param);
-  const view = id && (await getApartment(db, id));
-  if (!view) error(404, 'No saved apartment has that link.');
-  return view;
+  if (!id) error(404, APARTMENT_NOT_FOUND);
+  return await getApartment(db, id);
 }
 
 // Only what the view shows, so an agent's contact and the notes stay on the apartment's page.
