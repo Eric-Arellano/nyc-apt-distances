@@ -18,7 +18,7 @@ import { showBadRequestInForm } from '#lib/server/showBadRequestInForm.ts';
 import { resolve } from '$app/paths';
 import { form } from '$app/server';
 
-const NewApartment = v.object({
+const NewApartmentForm = v.object({
   address: v.pipe(
     v.string(),
     v.trim(),
@@ -30,7 +30,7 @@ const NewApartment = v.object({
 });
 
 // Every lookup is saved, so a link to its result never spends the Google key again.
-export const addApartment = form(NewApartment, async ({ address, unit, duplicate }) => {
+export const addApartment = form(NewApartmentForm, async ({ address, unit, duplicate }) => {
   const db = await getDatabase();
   const outcome = await showBadRequestInForm(
     saveApartment(db, getMaps(), { address, unit, allowDuplicate: duplicate === 'allow' }),
@@ -41,7 +41,7 @@ export const addApartment = form(NewApartment, async ({ address, unit, duplicate
   redirect(303, resolve('/apartments/[id=apartmentId]', { id: outcome.id }));
 });
 
-const SavedApartment = v.object({
+const ApartmentIdForm = v.object({
   // A hidden field, since a `form` call's `params` come from a header the client sets anyway.
   id: v.pipe(
     v.string(),
@@ -50,7 +50,7 @@ const SavedApartment = v.object({
   ),
 });
 
-export const recomputeTravelTimes = form(SavedApartment, async ({ id }) => {
+export const recomputeTravelTimes = form(ApartmentIdForm, async ({ id }) => {
   const db = await getDatabase();
   await showBadRequestInForm(recomputeApartment(db, getMaps(), id));
 });
@@ -58,7 +58,7 @@ export const recomputeTravelTimes = form(SavedApartment, async ({ id }) => {
 export const saveDetails = form(
   // `original` is what the form opened with, in hidden fields, so only what changed is written.
   v.object({
-    ...SavedApartment.entries,
+    ...ApartmentIdForm.entries,
     edited: ApartmentDetailsSchema,
     original: ApartmentDetailsSchema,
   }),
@@ -68,13 +68,13 @@ export const saveDetails = form(
 );
 
 export const changeStatus = form(
-  v.object({ ...SavedApartment.entries, status: v.picklist(STATUSES) }),
+  v.object({ ...ApartmentIdForm.entries, status: v.picklist(STATUSES) }),
   async ({ id, status }) => {
     await setApartmentStatus(await getDatabase(), id, status);
   },
 );
 
-export const removeApartment = form(SavedApartment, async ({ id }) => {
+export const removeApartment = form(ApartmentIdForm, async ({ id }) => {
   await deleteApartment(await getDatabase(), id);
   redirect(303, resolve('/'));
 });

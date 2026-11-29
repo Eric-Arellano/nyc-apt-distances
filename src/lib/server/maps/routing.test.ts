@@ -26,6 +26,14 @@ function sentRequest(fetchMock: ReturnType<typeof stubFetch>) {
 }
 
 describe('computeRoute', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date('2026-11-04T12:00:00Z') });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   test('throws with the status and body when Google rejects the request', async () => {
     stubFetch(new Response('field mask required', { status: 400 }));
 
@@ -74,14 +82,6 @@ describe('computeRoute', () => {
   });
 
   describe('for a transit trip', () => {
-    beforeEach(() => {
-      vi.useFakeTimers({ now: new Date('2026-11-04T12:00:00Z') });
-    });
-
-    afterEach(() => {
-      vi.useRealTimers();
-    });
-
     test('arrives by the next target time, in RFC 3339', async () => {
       const fetchMock = stubFetch();
 
@@ -119,14 +119,6 @@ describe('computeRoute', () => {
   });
 
   describe('for a drive', () => {
-    beforeEach(() => {
-      vi.useFakeTimers({ now: new Date('2026-11-04T12:00:00Z') });
-    });
-
-    afterEach(() => {
-      vi.useRealTimers();
-    });
-
     test('departs at the next target time with traffic, in RFC 3339', async () => {
       const fetchMock = stubFetch();
 
