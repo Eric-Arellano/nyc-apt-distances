@@ -19,10 +19,12 @@ const DESTINATIONS: DestinationResult[] = [
     trips: [
       {
         goal: { strictness: 'should', idealMinutes: 15, maxMinutes: 25 },
+        status: 'partial',
         route: { mode: 'walk', timeMinutes: 19, distanceMiles: 0.9 },
       },
       {
         goal: { strictness: 'must', idealMinutes: 10, maxMinutes: 15 },
+        status: 'met',
         route: { mode: 'bike', timeMinutes: 6, distanceMiles: 1.5 },
       },
     ],
@@ -34,6 +36,7 @@ const DESTINATIONS: DestinationResult[] = [
     trips: [
       {
         goal: { strictness: 'should', idealMinutes: 10, maxMinutes: 20 },
+        status: 'met',
         route: { mode: 'walk', timeMinutes: 8, distanceMiles: 0.4 },
       },
     ],
@@ -43,19 +46,26 @@ const DESTINATIONS: DestinationResult[] = [
     title: 'Bet Am Shalom',
     closest: null,
     trips: [
-      { goal: BET_AM_SHALOM_GOAL, route: { mode: 'walk', timeMinutes: 52, distanceMiles: 2.6 } },
+      {
+        goal: BET_AM_SHALOM_GOAL,
+        status: 'unmet',
+        route: { mode: 'walk', timeMinutes: 52, distanceMiles: 2.6 },
+      },
       {
         label: 'Friday 6:15 pm',
         goal: BET_AM_SHALOM_GOAL,
+        status: 'met',
         route: { mode: 'transit', timeMinutes: 24, rides: [{ line: '60', vehicle: 'bus' }] },
       },
       {
         label: 'Saturday 9:30 am',
         goal: BET_AM_SHALOM_GOAL,
+        status: 'unmet',
         route: { mode: 'unavailable', tripMode: 'transit' },
       },
       {
         goal: { strictness: 'should', maxMinutes: 15 },
+        status: 'unmet',
         route: { mode: 'drive', timeMinutes: 16, distanceMiles: 2.6 },
       },
     ],

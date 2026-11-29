@@ -1,5 +1,5 @@
 <script lang="ts">
-import { type DestinationResult, type GoalStatus, goalStatus } from '#lib/travelTimes.ts';
+import type { DestinationResult, GoalStatus } from '#lib/travelTimes.ts';
 import { formatRoute, goalText } from './format.ts';
 
 const STATUS_CLASSES: Record<GoalStatus, string> = {
@@ -18,8 +18,7 @@ const { title, closest, trips }: DestinationResult = $props();
   {/if}
 
   <ul class="mt-3 space-y-2 text-base">
-    {#each trips as { route, goal, label }, index (index)}
-      {@const status = goal && goalStatus(route, goal)}
+    {#each trips as { route, goal, status, label }, index (index)}
       <li
         data-status={status}
         class="rounded-md border-l-4 p-2 {status

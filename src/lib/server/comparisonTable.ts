@@ -1,5 +1,5 @@
-import type { ColumnGroup, TimeCell, TimeColumn } from '#lib/comparisonTable.ts';
-import { type DestinationResult, goalStatus } from '#lib/travelTimes.ts';
+import type { ColumnGroup, TimeColumn } from '#lib/comparisonTable.ts';
+import { type DestinationResult, type SnapshotTrip, toSnapshotTrip } from '#lib/travelTimes.ts';
 import {
   COMPARISON_GROUPS,
   type ComparisonGroup,
@@ -44,13 +44,6 @@ export const TABLE_GROUPS = toColumnGroups(DESTINATIONS, COMPARISON_GROUPS);
 export function timeCell(
   results: readonly DestinationResult[],
   { destinationId, tripIndex }: TimeColumn,
-): TimeCell {
-  const trip = results.find(({ id }) => id === destinationId)?.trips[tripIndex];
-  if (!trip) return { kind: 'missing' };
-  const { route, goal } = trip;
-  return {
-    kind: 'trip',
-    minutes: route.mode === 'unavailable' ? null : route.timeMinutes,
-    status: goal && goalStatus(route, goal),
-  };
+): SnapshotTrip {
+  return toSnapshotTrip(results.find(({ id }) => id === destinationId)?.trips[tripIndex]);
 }

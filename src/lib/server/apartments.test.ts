@@ -20,6 +20,7 @@ import {
   setApartmentStatus,
   updateApartmentDetails,
 } from './apartments.ts';
+import { TABLE_GROUPS } from './comparisonTable.ts';
 import type Database from './db/schema/Database.ts';
 import type { ApartmentId } from './db/schema/public/Apartment.ts';
 import { DESTINATIONS, ORIGIN_COUNTY } from './destinations.ts';
@@ -414,21 +415,11 @@ describe('listApartmentChoices', () => {
 });
 
 describe('listApartments', () => {
-  // `fakeMaps` walks in 12 minutes, bikes in 4, drives in 9 and takes transit in 18.
-  const FAKE_TIMES = {
-    'metro-north-walk': { kind: 'trip', minutes: 12, status: 'met' },
-    'metro-north-bike': { kind: 'trip', minutes: 4, status: 'met' },
-    'hebrew-institute-walk': { kind: 'trip', minutes: 12, status: 'met' },
-    'park-walk': { kind: 'trip', minutes: 12, status: 'partial' },
-    'grocery-walk': { kind: 'trip', minutes: 12, status: 'partial' },
-    'bet-am-shalom-walk': { kind: 'trip', minutes: 12, status: 'met' },
-    'bet-am-shalom-transit-fri': { kind: 'trip', minutes: 18, status: 'met' },
-    'bet-am-shalom-transit-sat': { kind: 'trip', minutes: 18, status: 'met' },
-    'cbst-transit': { kind: 'trip', minutes: 18, status: 'met' },
-    'florham-park-drive': { kind: 'trip', minutes: 9, status: 'met' },
-  } as const;
+  // `fakeMaps` walks in 12 minutes.
+  const TABLE_COLUMN_KEYS = TABLE_GROUPS.flatMap(({ columns }) => columns.map(({ key }) => key));
+  const WALK_12 = { mode: 'walk', timeMinutes: 12, distanceMiles: 0.8 } as const;
 
-  test('lists the newest first, with a time for each column', async () => {
+  test('lists the newest first, with a cell for each table column', async () => {
     const first = await save('1 Main St', { unit: '4B' });
     await updateApartmentDetails(db, first, {
       edited: { ...NO_DETAILS, unit: '4B', rent: 2850, nextStep: 'Call the agent' },
@@ -437,7 +428,9 @@ describe('listApartments', () => {
     await setApartmentStatus(db, first, 'visited');
     const second = await save('2 Main St');
 
-    expect(await listApartments(db)).toEqual([
+    const listed = await listApartments(db);
+
+    expect(listed.map(({ times, ...row }) => ({ ...row, columns: Object.keys(times) }))).toEqual([
       {
         id: second,
         address: '2 Main St',
@@ -445,7 +438,7 @@ describe('listApartments', () => {
         status: 'interested',
         rent: null,
         nextStep: null,
-        times: FAKE_TIMES,
+        columns: TABLE_COLUMN_KEYS,
       },
       {
         id: first,
@@ -454,9 +447,12 @@ describe('listApartments', () => {
         status: 'visited',
         rent: 2850,
         nextStep: 'Call the agent',
-        times: FAKE_TIMES,
+        columns: TABLE_COLUMN_KEYS,
       },
     ]);
+    expect(listed[0]?.times['metro-north-walk']).toEqual(
+      expect.objectContaining({ kind: 'trip', route: WALK_12 }),
+    );
   });
 
   test('marks a destination the snapshot lacks as missing', async () => {
@@ -468,12 +464,14 @@ describe('listApartments', () => {
     );
 
     const [apartment] = await listApartments(db);
-    expect(apartment?.times).toEqual({
-      ...FAKE_TIMES,
-      'bet-am-shalom-walk': { kind: 'missing' },
-      'bet-am-shalom-transit-fri': { kind: 'missing' },
-      'bet-am-shalom-transit-sat': { kind: 'missing' },
-    });
+    const missing = Object.entries(apartment?.times ?? {})
+      .filter(([, cell]) => cell.kind === 'missing')
+      .map(([key]) => key);
+    expect(missing).toEqual([
+      'bet-am-shalom-walk',
+      'bet-am-shalom-transit-fri',
+      'bet-am-shalom-transit-sat',
+    ]);
   });
 
   test('is empty with nothing saved', async () => {

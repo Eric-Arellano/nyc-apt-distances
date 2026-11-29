@@ -33,6 +33,11 @@ const GROUPS: ColumnGroup[] = [
   },
 ];
 
+function walk(timeMinutes: number) {
+  return { mode: 'walk', timeMinutes, distanceMiles: 1 } as const;
+}
+const UNAVAILABLE = { mode: 'unavailable', tripMode: 'bike' } as const;
+
 const ROWS: ApartmentRow[] = [
   {
     id: 1 as ApartmentId,
@@ -42,8 +47,8 @@ const ROWS: ApartmentRow[] = [
     rent: 2850,
     nextStep: 'Send pay stubs',
     times: {
-      'station-walk': { kind: 'trip', minutes: 9, status: 'met' },
-      'station-bike': { kind: 'trip', minutes: null, status: 'unmet' },
+      'station-walk': { kind: 'trip', route: walk(9), status: 'met' },
+      'station-bike': { kind: 'trip', route: UNAVAILABLE, status: 'unmet' },
       'hi-walk': { kind: 'missing' },
     },
   },
@@ -55,9 +60,9 @@ const ROWS: ApartmentRow[] = [
     rent: null,
     nextStep: null,
     times: {
-      'station-walk': { kind: 'trip', minutes: 30, status: 'unmet' },
-      'station-bike': { kind: 'trip', minutes: 8 },
-      'hi-walk': { kind: 'trip', minutes: 14, status: 'met' },
+      'station-walk': { kind: 'trip', route: walk(30), status: 'unmet' },
+      'station-bike': { kind: 'trip', route: walk(8) },
+      'hi-walk': { kind: 'trip', route: walk(14), status: 'met' },
     },
   },
   {
@@ -68,9 +73,9 @@ const ROWS: ApartmentRow[] = [
     rent: 2700,
     nextStep: null,
     times: {
-      'station-walk': { kind: 'trip', minutes: 20, status: 'partial' },
-      'station-bike': { kind: 'trip', minutes: 6, status: 'met' },
-      'hi-walk': { kind: 'trip', minutes: 30, status: 'unmet' },
+      'station-walk': { kind: 'trip', route: walk(20), status: 'partial' },
+      'station-bike': { kind: 'trip', route: walk(6), status: 'met' },
+      'hi-walk': { kind: 'trip', route: walk(30), status: 'unmet' },
     },
   },
 ];

@@ -1,12 +1,6 @@
-import { type Pair, type PairedDestination, pairMap, type SideTrip } from '#lib/sideBySide.ts';
-import { type DestinationResult, goalStatus, type TripResult } from '#lib/travelTimes.ts';
+import { type Pair, type PairedDestination, pairMap } from '#lib/sideBySide.ts';
+import { type DestinationResult, toSnapshotTrip } from '#lib/travelTimes.ts';
 import type { Destination } from './destinations.ts';
-
-function sideTrip(trip: TripResult | undefined): SideTrip {
-  if (!trip) return { kind: 'missing' };
-  const { route, goal } = trip;
-  return { kind: 'trip', route, status: goal && goalStatus(route, goal) };
-}
 
 /**
  * Lines up two apartments' results by destination and trip position, in `destinations`' order,
@@ -27,7 +21,7 @@ export function pairDestinations(
         mode: trip.mode,
         label,
         goal,
-        sides: pairMap(found, (result) => sideTrip(result?.trips[index])),
+        sides: pairMap(found, (result) => toSnapshotTrip(result?.trips[index])),
       })),
     };
   });
