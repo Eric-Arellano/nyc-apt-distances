@@ -28,6 +28,16 @@ one of those two facts.
   Svelte MCP server rather than recalling it, and run `svelte-autofixer` on each Svelte file you
   write until it reports nothing.
 
+## Where code goes
+
+- **A feature's shared half and server half share a name.** Types and pure logic go in
+  `src/lib/x.ts`; what reads `DESTINATIONS` or the database goes in `src/lib/server/x.ts`.
+- **Google is reached only through `Maps`**, in `src/lib/server/maps/`. Tests and `MOCK=1` swap in
+  `fakeMaps`.
+- **Nothing hand-written goes in `src/lib/components/ui/`.** The shadcn-svelte CLI owns it.
+- **Every relative import names its file extension.** Biome enforces this in `.ts` files but not
+  in `.svelte` ones, so write those by hand.
+
 ## Claude Code plans
 
 `.claude/plans/` holds a plan per multi-step feature currently in flight — the design, the
