@@ -11,6 +11,7 @@ const GOAL = { strictness: 'must', idealMinutes: 15, maxMinutes: 25 } as const;
 const FIXED: Destination = {
   id: 'fixed',
   title: 'Fixed address',
+  shortTitle: 'Fixed',
   place: { address: '20 Greenridge Ave, White Plains, NY 10605' },
   trips: [
     { trip: { mode: 'walk' }, goal: GOAL },
@@ -21,6 +22,7 @@ const FIXED: Destination = {
 const CLOSEST: Destination = {
   id: 'closest',
   title: 'Closest park',
+  shortTitle: 'Park',
   place: {
     closestOf: [
       {

@@ -10,12 +10,14 @@ const DESTINATIONS: Destination[] = [
   {
     id: 'park',
     title: 'Park or trail',
+    shortTitle: 'Park',
     place: { closestOf: PARKS },
     trips: [{ trip: { mode: 'walk' }, goal: GOAL }],
   },
   {
     id: 'bet-am-shalom',
     title: 'Bet Am Shalom',
+    shortTitle: 'Bet Am Shalom',
     place: { address: '295 Soundview Ave, White Plains, NY 10606' },
     trips: [
       { trip: { mode: 'walk' }, goal: GOAL },

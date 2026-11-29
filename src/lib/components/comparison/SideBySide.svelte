@@ -19,7 +19,7 @@ import {
   type PairedDestination,
   type PairedTrip,
 } from '#lib/sideBySide.ts';
-import { type SnapshotTrip, type TripMode, tripMinutes } from '#lib/travelTimes.ts';
+import { MODE_ICONS, type SnapshotTrip, type TripMode, tripMinutes } from '#lib/travelTimes.ts';
 import { resolve } from '$app/paths';
 import type { Snippet } from 'svelte';
 
@@ -39,7 +39,6 @@ const SIDE_NAMES = ['Left apartment', 'Right apartment'] as const;
 // The bar and every row share these columns, so each side's values sit under its select.
 const GRID = 'grid grid-cols-[1.75rem_minmax(0,1fr)_minmax(0,1fr)] gap-x-3 sm:gap-x-5';
 const COLUMN = ['col-start-2', 'col-start-3'] as const;
-const MODE_ICONS: Record<TripMode, string> = { walk: '🚶', bike: '🚴', transit: '🚆', drive: '🚗' };
 const MODE_NAMES: Record<TripMode, string> = {
   walk: 'Walk',
   bike: 'Bike',

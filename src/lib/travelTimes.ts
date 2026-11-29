@@ -5,6 +5,14 @@ export interface Ride {
 
 export type TripMode = 'walk' | 'bike' | 'transit' | 'drive';
 
+// Transit's is a train. A route that is all buses shows a bus instead.
+export const MODE_ICONS: Record<TripMode, string> = {
+  walk: '🚶',
+  bike: '🚴',
+  transit: '🚆',
+  drive: '🚗',
+};
+
 export type Route =
   | { mode: 'walk' | 'bike' | 'drive'; timeMinutes: number; distanceMiles: number }
   | { mode: 'transit'; timeMinutes: number; rides: readonly Ride[] } // Empty: all walking
