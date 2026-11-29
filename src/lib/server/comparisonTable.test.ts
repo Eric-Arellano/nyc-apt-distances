@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import type { DestinationResult } from '#lib/travelTimes.ts';
 import { TABLE_GROUPS, timeCell, toColumnGroups } from './comparisonTable.ts';
-import { DESTINATIONS, type Destination } from './destinations.ts';
+import type { Destination } from './destinations.ts';
+import { DayOfWeek } from './maps/weeklyTime.ts';
 
 describe('TABLE_GROUPS', () => {
   // Keys are in shared links, so renaming one breaks them.
@@ -22,28 +23,24 @@ describe('TABLE_GROUPS', () => {
 });
 
 describe('toColumnGroups', () => {
+  const drive = {
+    mode: 'drive',
+    departAt: { day: DayOfWeek.Sunday, hour: 11, minute: 0 },
+  } as const;
   const destination: Destination = {
     id: 'bet-am-shalom',
     title: 'Bet Am Shalom',
+    shortTitle: 'BAS',
     place: { address: '295 Soundview Ave, White Plains, NY 10606' },
-    trips: [{ trip: { mode: 'walk' } }, { trip: { mode: 'bike' }, label: 'Sunday' }],
+    trips: [
+      { trip: { mode: 'walk' } },
+      { trip: drive, column: false },
+      { trip: { mode: 'bike' }, label: 'Sunday', column: { icon: '🛴', label: 'Sun' } },
+    ],
   };
 
   test('describes each column from its trip', () => {
-    const groups = toColumnGroups(
-      [destination],
-      [
-        {
-          destinationId: 'bet-am-shalom',
-          shortTitle: 'BAS',
-          columns: [
-            { tripIndex: 0, icon: '🚶' },
-            { tripIndex: 1, icon: '🚴', label: 'Sun' },
-          ],
-        },
-      ],
-    );
-    expect(groups).toEqual([
+    expect(toColumnGroups([destination])).toEqual([
       {
         title: 'Bet Am Shalom',
         shortTitle: 'BAS',
@@ -59,8 +56,8 @@ describe('toColumnGroups', () => {
           {
             key: 'bet-am-shalom-bike-sun',
             destinationId: 'bet-am-shalom',
-            tripIndex: 1,
-            icon: '🚴',
+            tripIndex: 2,
+            icon: '🛴',
             label: 'Sun',
             title: 'Bet Am Shalom: bike, Sunday',
           },
@@ -69,25 +66,16 @@ describe('toColumnGroups', () => {
     ]);
   });
 
-  test('rejects an unknown destination', () => {
-    expect(() =>
-      toColumnGroups(DESTINATIONS, [{ destinationId: 'nowhere', shortTitle: 'X', columns: [] }]),
-    ).toThrow('No destination nowhere');
-  });
-
-  test('rejects a trip the destination lacks', () => {
-    expect(() =>
-      toColumnGroups(
-        [destination],
-        [
-          {
-            destinationId: 'bet-am-shalom',
-            shortTitle: 'BAS',
-            columns: [{ tripIndex: 2, icon: '🚗' }],
-          },
-        ],
-      ),
-    ).toThrow('No trip 2 to bet-am-shalom');
+  test('leaves out a destination with no columns', () => {
+    const noColumns: Destination = {
+      ...destination,
+      id: 'florham-park',
+      title: 'Florham Park, NJ',
+      trips: [{ trip: drive, column: false }],
+    };
+    expect(toColumnGroups([noColumns, destination]).map(({ title }) => title)).toEqual([
+      'Bet Am Shalom',
+    ]);
   });
 });
 

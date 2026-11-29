@@ -1,4 +1,4 @@
-import type { Goal, Ride, Route } from '#lib/travelTimes.ts';
+import { type Goal, MODE_ICONS, type Ride, type Route, type TripMode } from '#lib/travelTimes.ts';
 
 export function goalText({ strictness, idealMinutes, maxMinutes }: Goal): string {
   const limit = `${strictness === 'must' ? 'Must' : 'Should'} be within ${maxMinutes} minutes`;
@@ -14,30 +14,29 @@ export function transitLines(rides: readonly Ride[]): string {
 }
 
 function describeTransit(timeMinutes: number, rides: readonly Ride[]): [string, string] {
-  if (rides.length === 0) return ['🚆', `${timeMinutes} minutes by walking`];
-  const icon = rides.every(({ vehicle }) => vehicle === 'bus') ? '🚌' : '🚆';
+  if (rides.length === 0) return [MODE_ICONS.transit, `${timeMinutes} minutes by walking`];
+  const icon = rides.every(({ vehicle }) => vehicle === 'bus') ? '🚌' : MODE_ICONS.transit;
   return [icon, `${timeMinutes} minutes on the ${transitLines(rides)}`];
 }
 
-const NO_ROUTE: Record<Extract<Route, { mode: 'unavailable' }>['tripMode'], [string, string]> = {
-  walk: ['🚶', 'No walking route'],
-  bike: ['🚴', 'No bike route'],
-  transit: ['🚆', 'No transit route'],
-  drive: ['🚗', 'No driving route'],
+const NO_ROUTE: Record<TripMode, string> = {
+  walk: 'No walking route',
+  bike: 'No bike route',
+  transit: 'No transit route',
+  drive: 'No driving route',
 };
 
 function describeRoute(route: Route): [string, string] {
   switch (route.mode) {
     case 'transit':
       return describeTransit(route.timeMinutes, route.rides);
-    case 'bike':
-      return ['🚴', `${route.timeMinutes} minutes (${route.distanceMiles} miles)`];
-    case 'drive':
-      return ['🚗', `${route.timeMinutes} minutes (${route.distanceMiles} miles)`];
-    case 'walk':
-      return ['🚶', `${route.timeMinutes} minutes (${route.distanceMiles} miles)`];
     case 'unavailable':
-      return NO_ROUTE[route.tripMode];
+      return [MODE_ICONS[route.tripMode], NO_ROUTE[route.tripMode]];
+    default:
+      return [
+        MODE_ICONS[route.mode],
+        `${route.timeMinutes} minutes (${route.distanceMiles} miles)`,
+      ];
   }
 }
 

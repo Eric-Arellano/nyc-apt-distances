@@ -1,44 +1,33 @@
 import type { ColumnGroup, TimeColumn } from '#lib/comparisonTable.ts';
-import { type DestinationResult, type SnapshotTrip, toSnapshotTrip } from '#lib/travelTimes.ts';
 import {
-  COMPARISON_GROUPS,
-  type ComparisonGroup,
-  DESTINATIONS,
-  type Destination,
-} from './destinations.ts';
+  type DestinationResult,
+  MODE_ICONS,
+  type SnapshotTrip,
+  toSnapshotTrip,
+} from '#lib/travelTimes.ts';
+import { DESTINATIONS, type Destination } from './destinations.ts';
 
-const MODE_NAMES = { walk: 'walk', bike: 'bike', transit: 'transit', drive: 'drive' } as const;
-
-// Throws on a column naming a trip that doesn't exist, so a bad edit fails on startup and in tests.
-export function toColumnGroups(
-  destinations: readonly Destination[],
-  groups: readonly ComparisonGroup[],
-): ColumnGroup[] {
-  return groups.map(({ destinationId, shortTitle, columns }) => {
-    const destination = destinations.find(({ id }) => id === destinationId);
-    if (!destination) throw new Error(`No destination ${destinationId}`);
-    return {
-      title: destination.title,
-      shortTitle,
-      columns: columns.map(({ tripIndex, icon, label }) => {
-        const destinationTrip = destination.trips[tripIndex];
-        if (!destinationTrip) throw new Error(`No trip ${tripIndex} to ${destinationId}`);
-        const mode = MODE_NAMES[destinationTrip.trip.mode];
-        const detail = [mode, destinationTrip.label].filter(Boolean).join(', ');
-        return {
-          key: [destinationId, mode, label?.toLowerCase()].filter(Boolean).join('-'),
-          destinationId,
+export function toColumnGroups(destinations: readonly Destination[]): ColumnGroup[] {
+  return destinations.flatMap(({ id, title, shortTitle, trips }) => {
+    const columns = trips.flatMap(({ trip, label: tripLabel, column }, tripIndex) => {
+      if (column === false) return [];
+      const label = column?.label;
+      return [
+        {
+          key: [id, trip.mode, label?.toLowerCase()].filter(Boolean).join('-'),
+          destinationId: id,
           tripIndex,
-          icon,
+          icon: column?.icon ?? MODE_ICONS[trip.mode],
           label,
-          title: `${destination.title}: ${detail}`,
-        };
-      }),
-    };
+          title: `${title}: ${[trip.mode, tripLabel].filter(Boolean).join(', ')}`,
+        },
+      ];
+    });
+    return columns.length === 0 ? [] : [{ title, shortTitle, columns }];
   });
 }
 
-export const TABLE_GROUPS = toColumnGroups(DESTINATIONS, COMPARISON_GROUPS);
+export const TABLE_GROUPS = toColumnGroups(DESTINATIONS);
 
 // `trips` lines up with the destination's trips by position, as its fingerprint matched.
 export function timeCell(
